@@ -145,39 +145,69 @@ function renderProfile(lecturer, related, groups) {
   document.title = lecturer.name + " | UIT Discovery";
   const title = document.getElementById("profile-title");
   title.textContent = lecturer.name;
-
-  const breadcrumbCurrent = document.getElementById("profile-breadcrumb-current");
-  if (breadcrumbCurrent) {
-    breadcrumbCurrent.textContent = lecturer.name;
-  }
+  document.getElementById("profile-breadcrumb-current")?.replaceChildren(document.createTextNode(lecturer.name));
 
   const card = element("article", "profile-card");
   card.append(createProfileHeader(lecturer, title, related, groups));
-  // Quick-facts (M1/UI-05): 3 số liệu suy từ JSON thật (chủ đề / kiến thức / môn) làm điểm
-  // neo thông tin cho cả hồ sơ đầy đủ lẫn hồ sơ tối giản (không thêm dữ liệu mới).
-  const quickFacts = createQuickFacts(related);
-  if (quickFacts) card.append(quickFacts);
 
+  const tabs = element("nav", "profile-tabs");
+  tabs.setAttribute("aria-label", "Nội dung hồ sơ giảng viên");
+  const panels = [];
+  const addPanel = (label, id, content, hasData) => {
+    if (!hasData) return;
+    const button = element("button", "profile-tabs__button", label);
+    button.type = "button";
+    button.dataset.panel = id;
+    button.setAttribute("aria-controls", id);
+    button.setAttribute("aria-selected", panels.length === 0 ? "true" : "false");
+    tabs.append(button);
+    const panel = element("section", "profile-tab-panel");
+    panel.id = id;
+    panel.setAttribute("role", "tabpanel");
+    panel.hidden = panels.length !== 0;
+    panel.append(content);
+    panels.push(panel);
+  };
+
+  const overview = element("div", "profile-tab-panel__content");
+  const bio = hasProfileDetails(lecturer) ? createBiography(lecturer) : createMinimalProfileNote();
+  overview.append(bio);
+  addPanel("Tổng quan", "profile-overview", overview, true);
+
+  const research = element("div", "profile-tab-panel__content");
   const links = createResearchLinks(lecturer.researchProfiles || []);
   const metrics = renderMetrics(lecturer.metrics || []);
-  topicCurrentPage = 1;
-  const topicsSection = createRelatedTopics(related);
-
-  if (hasProfileDetails(lecturer)) {
-    // Hồ sơ có dữ liệu giới thiệu thực: giữ luồng Giới thiệu -> Hồ sơ NC -> Chỉ số -> Chủ đề.
-    card.append(createBiography(lecturer));
-    if (links) card.append(links);
-    if (metrics) card.append(metrics);
-    card.append(topicsSection);
-  } else {
-    // Hồ sơ chưa có dữ liệu giới thiệu chi tiết: ưu tiên Chủ đề nghiên cứu ngay sau header, đặt ghi chú ở cuối.
-    card.append(topicsSection);
-    if (links) card.append(links);
-    if (metrics) card.append(metrics);
-    card.append(createMinimalProfileNote());
+  if (links) research.append(links);
+  if (metrics) research.append(metrics);
+  if (lecturer.research?.scholarUrl) {
+    const link = externalLink("Mở hồ sơ Scholar →", lecturer.research.scholarUrl);
+    if (link) { const block = section("Liên kết nghiên cứu"); block.append(link); research.append(block); }
   }
+  const researchHasData = Boolean(links || metrics || lecturer.research?.scholarUrl || lecturer.research?.orcid || lecturer.labs?.length);
+  if (lecturer.research?.orcid) {
+    const block = section("ORCID");
+    const link = externalLink(lecturer.research.orcid + " →", "https://orcid.org/" + lecturer.research.orcid);
+    if (link) block.append(link);
+    research.append(block);
+  }
+  addPanel("Nghiên cứu", "profile-research", research, researchHasData);
 
+  topicCurrentPage = 1;
+  addPanel("Chủ đề", "profile-topics", createRelatedTopics(related), related.length > 0);
+  tabs.addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-panel]");
+    if (!button) return;
+    tabs.querySelectorAll("button").forEach((item) => item.setAttribute("aria-selected", String(item === button)));
+    panels.forEach((panel) => { panel.hidden = panel.id !== button.dataset.panel; });
+  });
+  card.append(tabs, ...panels);
   document.getElementById("profile-content").replaceChildren(card);
+}
+
+/** Xác định ảnh hồ sơ cục bộ theo email, không làm hỏng fallback initials. */
+function lecturerPhoto(lecturer) {
+  if (normalizeEmail(lecturer.email) === "camnt@uit.edu.vn") return "assets/images/lecturers/camnt.webp";
+  return null;
 }
 
 /**
@@ -218,7 +248,9 @@ function createProfileHeader(lecturer, title, related, groups) {
     info.append(tags);
   }
 
-  header.append(avatar(lecturer, "profile-header__avatar"), info);
+  const photoPath = lecturerPhoto(lecturer);
+  const avatarData = photoPath ? { ...lecturer, photo: { path: photoPath, alt: lecturer.name } } : lecturer;
+  header.append(avatar(avatarData, "profile-header__avatar"), info);
   return header;
 }
 
