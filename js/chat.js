@@ -549,26 +549,10 @@ function findLastReferences(messages) {
 }
 
 /**
- * Xây dựng toàn bộ cây DOM của widget chat theo cấu trúc BEM.
- * @param {string} draft Bản nháp câu hỏi đã lưu.
- * @returns {object} Tập tham chiếu các phần tử DOM cần điều khiển.
+ * Tạo tiêu đề, ngữ cảnh và nút điều khiển.
+ * @returns {object} Các phần tử của vùng giao diện.
  */
-function createChatElements(draft) {
-  const root = element("aside", "chat");
-  root.id = "ie104-chat";
-  root.dataset.state = "collapsed";
-
-  const launcher = createButton("chat__launcher", "Hỏi trợ lý");
-  const launcherIcon = element("span", "chat__launcher-icon");
-  launcherIcon.setAttribute("aria-hidden", "true");
-  launcher.prepend(launcherIcon);
-  launcher.setAttribute("aria-haspopup", "dialog");
-
-  const panel = element("dialog", "chat__panel");
-  panel.id = "chat-panel";
-  launcher.setAttribute("aria-controls", panel.id);
-  launcher.setAttribute("aria-expanded", "false");
-
+function createChatHeader() {
   const header = element("header", "chat__header");
   const titleWrap = element("div", "chat__title-wrap");
   const statusDot = element("span", "chat__status-dot");
@@ -577,7 +561,6 @@ function createChatElements(draft) {
   title.id = "chat-title";
   title.tabIndex = -1;
   titleWrap.append(statusDot, title);
-  panel.setAttribute("aria-labelledby", title.id);
 
   const contextLabel = element("span", "chat__context-label", "Đang xem:");
   const contextValue = element("span", "chat__context-value", "");
@@ -591,15 +574,14 @@ function createChatElements(draft) {
   controls.append(reset, expand, collapse);
   header.append(titleWrap, controls, context);
 
-  const confirm = element("section", "chat__confirm");
-  confirm.setAttribute("aria-label", "Xác nhận xóa hội thoại");
-  confirm.hidden = true;
-  const keep = createButton("chat__action-btn chat__keep", "Hủy");
-  const clear = createButton("chat__action-btn chat__clear", "Xóa và bắt đầu lại");
-  const confirmActions = element("div", "chat__confirm-actions");
-  confirmActions.append(keep, clear);
-  confirm.append(element("p", "", "Xóa hội thoại và bản nháp trong tab này?"), confirmActions);
+  return { header, title, contextValue, controls, reset, expand, collapse };
+}
 
+/**
+ * Tạo vùng hội thoại và trạng thái phản hồi.
+ * @returns {object} Các phần tử của vùng giao diện.
+ */
+function createChatMessageArea() {
   const messages = element("div", "chat__messages");
   messages.tabIndex = 0;
   messages.setAttribute("role", "log");
@@ -614,6 +596,15 @@ function createChatElements(draft) {
   const retry = createButton("chat__action-btn chat__retry", "Thử lại");
   retry.hidden = true;
 
+  return { messages, scrollFab, welcome, suggestions, status, retry };
+}
+
+/**
+ * Tạo form câu hỏi và thông tin nhập liệu.
+ * @param {string} draft Bản nháp đã lưu.
+ * @returns {object} Các phần tử của vùng giao diện.
+ */
+function createChatComposer(draft) {
   const composerWrap = element("div", "chat__composer-wrap");
   const form = element("form", "chat__composer");
   const input = element("textarea", "chat__input");
@@ -636,6 +627,46 @@ function createChatElements(draft) {
   meta.append(shortcutHint, mobileScope, metaRight);
   composerWrap.append(form, meta);
 
+  return { composerWrap, form, input, send, quota, counter };
+}
+
+/**
+ * Xây dựng toàn bộ cây DOM của widget chat theo cấu trúc BEM.
+ * @param {string} draft Bản nháp câu hỏi đã lưu.
+ * @returns {object} Tập tham chiếu các phần tử DOM cần điều khiển.
+ */
+function createChatElements(draft) {
+  const root = element("aside", "chat");
+  root.id = "ie104-chat";
+  root.dataset.state = "collapsed";
+
+  const launcher = createButton("chat__launcher", "Hỏi trợ lý");
+  const launcherIcon = element("span", "chat__launcher-icon");
+  launcherIcon.setAttribute("aria-hidden", "true");
+  launcher.prepend(launcherIcon);
+  launcher.setAttribute("aria-haspopup", "dialog");
+
+  const panel = element("dialog", "chat__panel");
+  panel.id = "chat-panel";
+  launcher.setAttribute("aria-controls", panel.id);
+  launcher.setAttribute("aria-expanded", "false");
+
+  const { header, title, contextValue, controls, reset, expand, collapse } = createChatHeader();
+  panel.setAttribute("aria-labelledby", title.id);
+
+  const confirm = element("section", "chat__confirm");
+  confirm.setAttribute("aria-label", "Xác nhận xóa hội thoại");
+  confirm.hidden = true;
+  const keep = createButton("chat__action-btn chat__keep", "Hủy");
+  const clear = createButton("chat__action-btn chat__clear", "Xóa và bắt đầu lại");
+  const confirmActions = element("div", "chat__confirm-actions");
+  confirmActions.append(keep, clear);
+  confirm.append(element("p", "", "Xóa hội thoại và bản nháp trong tab này?"), confirmActions);
+
+  const { messages, scrollFab, welcome, suggestions, status, retry } = createChatMessageArea();
+
+  const { composerWrap, form, input, send, quota, counter } = createChatComposer(draft);
+
   panel.append(header, confirm, messages, status, retry, composerWrap);
   root.append(launcher, panel);
   document.body.append(root);
@@ -648,25 +679,11 @@ function createChatElements(draft) {
 }
 
 /**
- * Khởi tạo bộ điều khiển và gắn sự kiện tương tác cho Trợ lý UIT Discovery.
- * @returns {void}
+ * Quản lý bản nháp, ngữ cảnh và hạn mức.
+ * @param {object} chat Phiên, DOM, trạng thái và thao tác của widget.
+ * @returns {object} Các thao tác của bộ điều khiển.
  */
-function mountChat() {
-  const session = readSession();
-  const ui = createChatElements(session.draft);
-  const state = {
-    pending: false,
-    pendingQuestion: "",
-    request: null,
-    modal: false,
-    backdropDown: false,
-    typingEl: null,
-    followUpsEl: null,
-    cooldownTimer: 0,
-    cooldownLeft: 0,
-    wasOpenBeforeExpand: false,
-  };
-
+function createComposerController({ session, ui, state, actions }) {
   /** Cập nhật chiều cao tự giãn cho textarea và bộ đếm ký tự. @returns {void} */
   function syncInputUi() {
     ui.input.style.height = "auto";
@@ -689,7 +706,7 @@ function mountChat() {
     if (!state.cooldownLeft) return;
     ui.retry.disabled = true;
     ui.status.textContent = `Đã hết lượt tạm thời. Vui lòng thử lại sau ${state.cooldownLeft} giây.`;
-    state.cooldownTimer = setInterval(() => {
+    state.cooldownTimer = setInterval(/** Giảm thời gian chờ và mở lại nút thử khi hết hạn. @returns {void} */ () => {
       state.cooldownLeft--;
       if (state.cooldownLeft <= 0) {
         clearInterval(state.cooldownTimer);
@@ -706,14 +723,14 @@ function mountChat() {
   function saveDraft() {
     session.draft = ui.input.value;
     saveSession(session);
-    syncInputUi();
+    actions.syncInputUi();
   }
 
   /** Điền câu hỏi gợi ý hoặc thẻ hỏi tiếp vào ô nhập và giữ nguyên phần đầu nếu cần. @param {MouseEvent} event Sự kiện nhấn nút. @returns {void} */
   function fillQuestionDraft(event) {
     const text = event.currentTarget.querySelector("span:last-child")?.textContent || event.currentTarget.textContent;
     ui.input.value = text.trim();
-    saveDraft();
+    actions.saveDraft();
     ui.input.focus();
   }
 
@@ -727,11 +744,27 @@ function mountChat() {
     ui.suggestions.replaceChildren(element("span", "chat__suggestions-label", "Gợi ý nhanh theo trang hiện tại"));
     for (const idea of getInitialSuggestions(current.page)) {
       const btn = createButton("chat__suggestion", idea);
-      btn.addEventListener("click", fillQuestionDraft);
+      btn.addEventListener("click", actions.fillQuestionDraft);
       ui.suggestions.append(btn);
     }
   }
 
+  /** Gửi tin nhắn khi nhấn Enter (tránh cắt ngang bộ gõ IME tiếng Việt). @param {KeyboardEvent} event Phím bấm. @returns {void} */
+  function handleInputKey(event) {
+    if (event.key !== "Enter" || event.shiftKey || event.isComposing || event.keyCode === 229) return;
+    event.preventDefault();
+    if (!state.pending) ui.form.requestSubmit();
+  }
+
+  return { syncInputUi, updateQuota, startCooldown, saveDraft, fillQuestionDraft, renderContext, handleInputKey };
+}
+
+/**
+ * Quản lý log, cuộn và tương tác tin nhắn.
+ * @param {object} chat Phiên, DOM, trạng thái và thao tác của widget.
+ * @returns {object} Các thao tác của bộ điều khiển.
+ */
+function createMessageLogController({ session, ui, state, actions }) {
   /** Ẩn/hiện nút nổi cuộn xuống mới nhất tùy vị trí thanh cuộn hiện tại. @returns {void} */
   function syncScrollFab() {
     const distanceFromBottom = ui.messages.scrollHeight - ui.messages.scrollTop - ui.messages.clientHeight;
@@ -745,7 +778,7 @@ function mountChat() {
     } else {
       ui.messages.scrollTop = ui.messages.scrollHeight;
     }
-    syncScrollFab();
+    actions.syncScrollFab();
   }
 
   /** Dựng lại toàn bộ log (chỉ dùng khi khởi tạo hoặc xóa hội thoại, tránh thay DOM mỗi lượt gửi). @param {boolean} follow Cuộn xuống cuối. @returns {void} */
@@ -759,7 +792,7 @@ function mountChat() {
       for (const message of session.messages) fragment.append(createMessageArticle(message));
       const lastMsg = session.messages.at(-1);
       if (lastMsg?.role === "assistant" && Array.isArray(lastMsg.followUps) && lastMsg.followUps.length && !state.pending) {
-        state.followUpsEl = createFollowUpsBlock(lastMsg.followUps, fillQuestionDraft);
+        state.followUpsEl = createFollowUpsBlock(lastMsg.followUps, actions.fillQuestionDraft);
         fragment.append(state.followUpsEl);
       }
     }
@@ -770,9 +803,9 @@ function mountChat() {
     // Chèn dải phân tách nếu người dùng đã chuyển sang trang mới khi đang có hội thoại mở.
     const currentKey = contextKeyOf(pageContext());
     if (session.messages.length && session.lastContextKey && session.lastContextKey !== currentKey) {
-      const divider = createContextDivider(ui.contextValue.textContent, () => {
+      const divider = createContextDivider(ui.contextValue.textContent, /** Điền gợi ý đầu tiên cho trang mới. @returns {void} */ () => {
         ui.input.value = getInitialSuggestions(document.body.id)[0] || "";
-        saveDraft();
+        actions.saveDraft();
         ui.input.focus();
       });
       ui.messages.insertBefore(divider, ui.scrollFab);
@@ -781,7 +814,7 @@ function mountChat() {
     saveSession(session);
 
     if (follow) ui.messages.scrollTop = ui.messages.scrollHeight;
-    syncScrollFab();
+    actions.syncScrollFab();
   }
 
   /** Thêm từng phần tử mới vào vùng `role="log"` mà không làm mất vùng chọn hoặc gây đọc lặp. @param {object} message Tin nhắn mới. @returns {void} */
@@ -794,12 +827,57 @@ function mountChat() {
     const article = createMessageArticle(message);
     ui.messages.insertBefore(article, ui.scrollFab);
     if (message.role === "assistant" && Array.isArray(message.followUps) && message.followUps.length) {
-      state.followUpsEl = createFollowUpsBlock(message.followUps, fillQuestionDraft);
+      state.followUpsEl = createFollowUpsBlock(message.followUps, actions.fillQuestionDraft);
       ui.messages.insertBefore(state.followUpsEl, ui.scrollFab);
     }
-    scrollOnNewTurn(article);
+    actions.scrollOnNewTurn(article);
   }
 
+  /** Xử lý click vào nút Sao chép, Sửa hoặc chip liên kết nguồn trong vùng log. @param {MouseEvent} event Sự kiện click. @returns {Promise<void>} */
+  async function handleMessageClick(event) {
+    const copyBtn = event.target.closest(".chat__copy-ghost");
+    if (copyBtn) {
+      const ok = await copyPlainText(copyBtn.dataset.copyText || "");
+      const labelEl = copyBtn.querySelector("span");
+      if (labelEl) {
+        labelEl.textContent = ok ? "Đã chép" : "Lỗi chép";
+        if (ok) setTimeout(/** Khôi phục nhãn nút sau phản hồi sao chép. @returns {void} */ () => { labelEl.textContent = "Sao chép"; }, 1800);
+      }
+      return;
+    }
+
+    const editBtn = event.target.closest(".chat__edit-ghost");
+    if (editBtn) {
+      ui.input.value = editBtn.dataset.editText || "";
+      actions.saveDraft();
+      ui.input.focus();
+      return;
+    }
+
+    const anchor = event.target.closest("a");
+    if (!anchor || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const target = new URL(anchor.href);
+    const node = target.searchParams.get("chatNode");
+
+    // Đóng panel nếu đang ở chế độ modal/mobile/expanded để không che trang đích khi nhảy link.
+    if (node || state.modal) actions.closeChat(false);
+    if (!node || document.body.id !== "page-topic-detail") return;
+    const here = readTopicQuery();
+    const next = readTopicQuery(target.search);
+    if (here.group !== next.group || here.topic !== next.topic || here.email !== next.email) return;
+    event.preventDefault();
+    window.dispatchEvent(new CustomEvent("ie104:chat-node", { detail: node.split(".").map(Number) }));
+  }
+
+  return { syncScrollFab, scrollOnNewTurn, rebuildLog, appendMessageToLog, handleMessageClick };
+}
+
+/**
+ * Quản lý gửi, hủy và khôi phục câu hỏi.
+ * @param {object} chat Phiên, DOM, trạng thái và thao tác của widget.
+ * @returns {object} Các thao tác của bộ điều khiển.
+ */
+function createRequestController({ session, ui, state, actions }) {
   /** Chuyển đổi giao diện nút Gửi <-> Dừng mà không làm disabled để tránh rơi focus bàn phím. @param {boolean} pending Đang chờ phản hồi. @returns {void} */
   function setSendPendingUi(pending) {
     state.pending = pending;
@@ -826,11 +904,118 @@ function mountChat() {
       session.draft = abortedQuestion;
     }
     state.pendingQuestion = "";
-    setSendPendingUi(false);
+    actions.setSendPendingUi(false);
     saveSession(session);
-    syncInputUi();
+    actions.syncInputUi();
   }
 
+  /**
+   * Dừng và khôi phục lượt đang gửi ngay khi người dùng yêu cầu.
+   * @returns {void}
+   */
+  function stopRequest() {
+    if (!state.pending) return;
+    actions.recoverAbortedTurn();
+    actions.rebuildLog(true);
+    ui.status.textContent = "Đã dừng yêu cầu. Câu hỏi đã được giữ lại ở ô nhập.";
+  }
+
+  /** Xử lý gửi câu hỏi, hiển thị bong bóng chờ và giữ lại bản nháp nếu gặp lỗi. @param {SubmitEvent} event Sự kiện submit form. @returns {Promise<void>} */
+  async function handleSubmit(event) {
+    event.preventDefault();
+    if (state.pending) return;
+    const question = ui.input.value.trim();
+    if (!question) return;
+
+    ui.confirm.hidden = true;
+    ui.retry.hidden = true;
+    ui.retry.disabled = false;
+    if (state.cooldownTimer) {
+      clearInterval(state.cooldownTimer);
+      state.cooldownTimer = 0;
+    }
+
+    state.pendingQuestion = question;
+    const controller = new AbortController();
+    state.request = controller;
+    actions.setSendPendingUi(true);
+    ui.status.textContent = "Đang tra cứu dữ liệu UIT Discovery…";
+
+    const userMsg = { role: "user", text: question, time: formatTime() };
+    session.messages.push(userMsg);
+    session.lastContextKey = contextKeyOf(pageContext());
+    if (ui.input.value.trim() === question) ui.input.value = "";
+    actions.saveDraft();
+    actions.appendMessageToLog(userMsg);
+
+    state.typingEl = createTypingArticle();
+    ui.messages.insertBefore(state.typingEl, ui.scrollFab);
+    ui.messages.scrollTop = ui.messages.scrollHeight;
+
+    try {
+      actions.renderContext();
+      const history = session.messages.slice(-13, -1).map(/** Chỉ gửi vai trò và văn bản trong lịch sử. @param {object} m Tin nhắn đã lưu. @returns {object} Tin nhắn cho API. */ m => ({ role: m.role, text: m.text }));
+      const references = findLastReferences(session.messages);
+      const result = await askChat({ question, context: pageContext(), history, references }, controller.signal);
+      // Phản hồi cũ có thể vẫn về sau abort; chỉ lượt còn sở hữu state mới được cập nhật UI.
+      if (state.request !== controller) return;
+      if (controller.signal.aborted) {
+        actions.stopRequest();
+        return;
+      }
+
+      const assistantMsg = {
+        role: "assistant",
+        text: result.answer,
+        time: formatTime(),
+        references: Array.isArray(result.references) ? result.references : [],
+        followUps: Array.isArray(result.followUps) ? result.followUps : [],
+      };
+      session.messages.push(assistantMsg);
+      session.messages = session.messages.slice(-40);
+      saveSession(session);
+      if (result.rateLimit) actions.updateQuota(result.rateLimit);
+      ui.status.textContent = "";
+      actions.appendMessageToLog(assistantMsg);
+    } catch (error) {
+      if (state.request !== controller) return;
+      if (controller.signal.aborted) {
+        actions.stopRequest();
+        return;
+      }
+      actions.recoverAbortedTurn();
+      actions.rebuildLog(true);
+      if (error.rateLimit) actions.updateQuota(error.rateLimit);
+      if (error.status === 429 && error.retryAfter > 0) {
+        ui.retry.hidden = false;
+        actions.startCooldown(error.retryAfter);
+      } else {
+        ui.status.textContent = error.name === "TimeoutError"
+          ? "Trợ lý mất quá nhiều thời gian. Hãy thử gửi lại."
+          : error instanceof TypeError ? "Không kết nối được với trợ lý. Hãy thử lại." : error.message;
+        ui.retry.hidden = false;
+      }
+    } finally {
+      // Lượt đã dừng không được xóa controller, typing hoặc trạng thái pending của lượt kế tiếp.
+      if (state.request === controller) {
+        state.typingEl?.remove();
+        state.typingEl = null;
+        state.request = null;
+        state.pendingQuestion = "";
+        if (state.pending) actions.setSendPendingUi(false);
+      }
+    }
+  }
+
+  return { setSendPendingUi, recoverAbortedTurn, stopRequest, handleSubmit };
+}
+
+/**
+ * Quản lý dialog, focus và chế độ hiển thị.
+ * @param {object} chat Phiên, DOM, trạng thái và thao tác của widget.
+ * @returns {object} Các thao tác của bộ điều khiển.
+ */
+function createPanelController({ session, ui, state, actions }) {
   /** Áp dụng trạng thái giao diện (open/expanded/modal/docked) và báo cho sơ đồ xung quanh. @param {boolean} [focusChat=false] Focus khi mở chủ động. @returns {void} */
   function setMode(focusChat = false) {
     const mode = mobileMedia.matches ? "open" : session.mode;
@@ -856,7 +1041,7 @@ function mountChat() {
     ui.expand.replaceChildren(createSvgIcon(expandedIcon));
     nameControl(ui.expand, mode === "expanded" ? "Thu về bảng nhỏ" : "Mở rộng");
 
-    syncViewport();
+    actions.syncViewport();
     window.dispatchEvent(new CustomEvent("ie104:chat-layout"));
 
     if (focused === ui.expand && ui.expand.hidden) ui.input.focus({ preventScroll: true });
@@ -872,12 +1057,12 @@ function mountChat() {
 
   /** Mở hộp thoại chat và đồng bộ hạn mức lượt hỏi từ server. @returns {void} */
   function openChat() {
-    renderContext();
+    actions.renderContext();
     session.mode = "open";
     saveSession(session);
-    setMode(true);
-    rebuildLog(true);
-    fetchChatStatus().then(info => { if (info?.rateLimit) updateQuota(info.rateLimit); });
+    actions.setMode(true);
+    actions.rebuildLog(true);
+    fetchChatStatus().then(/** Cập nhật hạn mức nếu endpoint trả trạng thái hợp lệ. @param {object|null} info Trạng thái server. @returns {void} */ info => { if (info?.rateLimit) actions.updateQuota(info.rateLimit); });
   }
 
   /** Đóng hộp thoại chat và khôi phục focus về nút mở nếu cần. @param {boolean} [restoreFocus=true] Trả focus về launcher. @returns {void} */
@@ -891,129 +1076,6 @@ function mountChat() {
     saveSession(session);
     window.dispatchEvent(new CustomEvent("ie104:chat-layout"));
     if (restoreFocus && !ui.launcher.hidden) ui.launcher.focus({ preventScroll: true });
-  }
-
-  /** Xử lý gửi câu hỏi, hiển thị bong bóng chờ và giữ lại bản nháp nếu gặp lỗi. @param {SubmitEvent} event Sự kiện submit form. @returns {Promise<void>} */
-  async function handleSubmit(event) {
-    event.preventDefault();
-    if (state.pending) return;
-    const question = ui.input.value.trim();
-    if (!question) return;
-
-    ui.confirm.hidden = true;
-    ui.retry.hidden = true;
-    ui.retry.disabled = false;
-    if (state.cooldownTimer) {
-      clearInterval(state.cooldownTimer);
-      state.cooldownTimer = 0;
-    }
-
-    state.pendingQuestion = question;
-    const controller = new AbortController();
-    state.request = controller;
-    setSendPendingUi(true);
-    ui.status.textContent = "Đang tra cứu dữ liệu UIT Discovery…";
-
-    const userMsg = { role: "user", text: question, time: formatTime() };
-    session.messages.push(userMsg);
-    session.lastContextKey = contextKeyOf(pageContext());
-    if (ui.input.value.trim() === question) ui.input.value = "";
-    saveDraft();
-    appendMessageToLog(userMsg);
-
-    state.typingEl = createTypingArticle();
-    ui.messages.insertBefore(state.typingEl, ui.scrollFab);
-    ui.messages.scrollTop = ui.messages.scrollHeight;
-
-    try {
-      renderContext();
-      const history = session.messages.slice(-13, -1).map(m => ({ role: m.role, text: m.text }));
-      const references = findLastReferences(session.messages);
-      const result = await askChat({ question, context: pageContext(), history, references }, controller.signal);
-      if (controller.signal.aborted) return;
-
-      const assistantMsg = {
-        role: "assistant",
-        text: result.answer,
-        time: formatTime(),
-        references: Array.isArray(result.references) ? result.references : [],
-        followUps: Array.isArray(result.followUps) ? result.followUps : [],
-      };
-      session.messages.push(assistantMsg);
-      session.messages = session.messages.slice(-40);
-      saveSession(session);
-      if (result.rateLimit) updateQuota(result.rateLimit);
-      ui.status.textContent = "";
-      appendMessageToLog(assistantMsg);
-    } catch (error) {
-      if (controller.signal.aborted) {
-        recoverAbortedTurn();
-        rebuildLog(true);
-        ui.status.textContent = "Đã dừng yêu cầu. Câu hỏi đã được giữ lại ở ô nhập.";
-        return;
-      }
-      recoverAbortedTurn();
-      rebuildLog(true);
-      if (error.rateLimit) updateQuota(error.rateLimit);
-      if (error.status === 429 && error.retryAfter > 0) {
-        ui.retry.hidden = false;
-        startCooldown(error.retryAfter);
-      } else {
-        ui.status.textContent = error.name === "TimeoutError"
-          ? "Trợ lý mất quá nhiều thời gian. Hãy thử gửi lại."
-          : error instanceof TypeError ? "Không kết nối được với trợ lý. Hãy thử lại." : error.message;
-        ui.retry.hidden = false;
-      }
-    } finally {
-      state.typingEl?.remove();
-      state.typingEl = null;
-      state.request = null;
-      state.pendingQuestion = "";
-      if (state.pending) setSendPendingUi(false);
-    }
-  }
-
-  /** Xử lý click vào nút Sao chép, Sửa hoặc chip liên kết nguồn trong vùng log. @param {MouseEvent} event Sự kiện click. @returns {Promise<void>} */
-  async function handleMessageClick(event) {
-    const copyBtn = event.target.closest(".chat__copy-ghost");
-    if (copyBtn) {
-      const ok = await copyPlainText(copyBtn.dataset.copyText || "");
-      const labelEl = copyBtn.querySelector("span");
-      if (labelEl) {
-        labelEl.textContent = ok ? "Đã chép" : "Lỗi chép";
-        if (ok) setTimeout(() => { labelEl.textContent = "Sao chép"; }, 1800);
-      }
-      return;
-    }
-
-    const editBtn = event.target.closest(".chat__edit-ghost");
-    if (editBtn) {
-      ui.input.value = editBtn.dataset.editText || "";
-      saveDraft();
-      ui.input.focus();
-      return;
-    }
-
-    const anchor = event.target.closest("a");
-    if (!anchor || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    const target = new URL(anchor.href);
-    const node = target.searchParams.get("chatNode");
-
-    // Đóng panel nếu đang ở chế độ modal/mobile/expanded để không che trang đích khi nhảy link.
-    if (node || state.modal) closeChat(false);
-    if (!node || document.body.id !== "page-topic-detail") return;
-    const here = readTopicQuery();
-    const next = readTopicQuery(target.search);
-    if (here.group !== next.group || here.topic !== next.topic || here.email !== next.email) return;
-    event.preventDefault();
-    window.dispatchEvent(new CustomEvent("ie104:chat-node", { detail: node.split(".").map(Number) }));
-  }
-
-  /** Gửi tin nhắn khi nhấn Enter (tránh cắt ngang bộ gõ IME tiếng Việt). @param {KeyboardEvent} event Phím bấm. @returns {void} */
-  function handleInputKey(event) {
-    if (event.key !== "Enter" || event.shiftKey || event.isComposing || event.keyCode === 229) return;
-    event.preventDefault();
-    if (!state.pending) ui.form.requestSubmit();
   }
 
   /** Giữ khung nhập liệu phía trên bàn phím ảo di động qua visualViewport. @returns {void} */
@@ -1038,7 +1100,7 @@ function mountChat() {
       delete document.documentElement.dataset.chatState;
     } else if (state.wasOpenBeforeExpand) {
       state.wasOpenBeforeExpand = false;
-      setMode(false);
+      actions.setMode(false);
     }
   }
 
@@ -1058,25 +1120,34 @@ function mountChat() {
       ui.confirm.hidden = true;
       ui.reset.focus();
     } else {
-      closeChat(true);
+      actions.closeChat(true);
     }
   }
 
-  ui.launcher.addEventListener("click", openChat);
-  ui.expand.addEventListener("click", () => {
+  return { setMode, openChat, closeChat, syncViewport, syncExpandedMapState, outsidePanel, handleCancel };
+}
+
+/**
+ * Gắn sự kiện DOM và lifecycle vào các bộ điều khiển.
+ * @param {object} chat Phiên, DOM, trạng thái và thao tác của widget.
+ * @returns {void} Không trả về giá trị.
+ */
+function bindChatEvents({ session, ui, state, actions }) {
+  ui.launcher.addEventListener("click", actions.openChat);
+  ui.expand.addEventListener("click", /** Đổi giữa bảng nhỏ và chế độ mở rộng. @returns {void} */ () => {
     session.mode = session.mode === "expanded" ? "open" : "expanded";
     saveSession(session);
-    setMode(false);
+    actions.setMode(false);
   });
-  ui.collapse.addEventListener("click", () => closeChat(true));
-  ui.reset.addEventListener("click", () => {
+  ui.collapse.addEventListener("click", /** Thu gọn panel và trả focus về launcher. @returns {void} */ () => actions.closeChat(true));
+  ui.reset.addEventListener("click", /** Hiển thị xác nhận xóa hoặc focus ô nhập khi hội thoại trống. @returns {void} */ () => {
     if (!session.messages.length && !ui.input.value.trim()) { ui.input.focus(); return; }
     ui.confirm.hidden = !ui.confirm.hidden;
     if (!ui.confirm.hidden) ui.keep.focus();
     else ui.reset.focus();
   });
-  ui.keep.addEventListener("click", () => { ui.confirm.hidden = true; ui.reset.focus(); });
-  ui.clear.addEventListener("click", () => {
+  ui.keep.addEventListener("click", /** Hủy xác nhận và trả focus về nút hội thoại mới. @returns {void} */ () => { ui.confirm.hidden = true; ui.reset.focus(); });
+  ui.clear.addEventListener("click", /** Xóa hội thoại và bản nháp rồi dựng lại log trống. @returns {void} */ () => {
     if (state.pending) return;
     session.messages = [];
     session.lastContextKey = contextKeyOf(pageContext());
@@ -1084,81 +1155,118 @@ function mountChat() {
     ui.confirm.hidden = true;
     ui.retry.hidden = true;
     ui.status.textContent = "";
-    saveDraft();
-    rebuildLog(false);
+    actions.saveDraft();
+    actions.rebuildLog(false);
     ui.input.focus();
   });
-  ui.send.addEventListener("click", () => {
-    if (state.pending) state.request?.abort();
+  ui.send.addEventListener("click", /** Dừng lượt hiện tại và giữ câu hỏi ngay lập tức. @param {MouseEvent} event Sự kiện bấm nút. @returns {void} */ (event) => {
+    if (!state.pending) return;
+    // Khôi phục đổi nút thành submit: chặn default để cùng click không gửi lại bản nháp.
+    event.preventDefault();
+    actions.stopRequest();
   });
-  ui.retry.addEventListener("click", () => {
+  ui.retry.addEventListener("click", /** Focus ô nhập và gửi lại câu hỏi đã giữ. @returns {void} */ () => {
     ui.input.focus();
     ui.form.requestSubmit();
   });
-  ui.scrollFab.addEventListener("click", () => {
+  ui.scrollFab.addEventListener("click", /** Cuộn log đến tin nhắn mới nhất. @returns {void} */ () => {
     ui.messages.scrollTop = ui.messages.scrollHeight;
-    syncScrollFab();
+    actions.syncScrollFab();
   });
-  ui.messages.addEventListener("scroll", syncScrollFab, { passive: true });
-  ui.messages.addEventListener("click", handleMessageClick);
-  ui.input.addEventListener("input", saveDraft);
-  ui.input.addEventListener("keydown", handleInputKey);
-  ui.form.addEventListener("submit", handleSubmit);
-  ui.panel.addEventListener("cancel", handleCancel);
-  ui.panel.addEventListener("close", () => {
+  ui.messages.addEventListener("scroll", actions.syncScrollFab, { passive: true });
+  ui.messages.addEventListener("click", actions.handleMessageClick);
+  ui.input.addEventListener("input", actions.saveDraft);
+  ui.input.addEventListener("keydown", actions.handleInputKey);
+  ui.form.addEventListener("submit", actions.handleSubmit);
+  ui.panel.addEventListener("cancel", actions.handleCancel);
+  ui.panel.addEventListener("close", /** Đồng bộ trạng thái launcher sau khi dialog đóng. @returns {void} */ () => {
     if (!ui.panel.open && ui.root.dataset.state !== "collapsed" && !state.wasOpenBeforeExpand) {
       ui.root.dataset.state = "collapsed";
       delete document.documentElement.dataset.chatState;
       ui.launcher.setAttribute("aria-expanded", "false");
     }
   });
-  ui.panel.addEventListener("keydown", (event) => {
-    if (!state.modal && event.key === "Escape") handleCancel(event);
+  ui.panel.addEventListener("keydown", /** Xử lý Escape cho panel không dùng modal. @param {Event} event Sự kiện trình duyệt. @returns {void} */ (event) => {
+    if (!state.modal && event.key === "Escape") actions.handleCancel(event);
   });
-  ui.panel.addEventListener("pointerdown", (event) => {
-    state.backdropDown = state.modal && outsidePanel(event);
+  ui.panel.addEventListener("pointerdown", /** Ghi nhận thao tác bắt đầu trên backdrop. @param {Event} event Sự kiện trình duyệt. @returns {void} */ (event) => {
+    state.backdropDown = state.modal && actions.outsidePanel(event);
   });
-  ui.panel.addEventListener("click", (event) => {
-    if (state.backdropDown && outsidePanel(event)) closeChat(true);
+  ui.panel.addEventListener("click", /** Đóng modal khi cả nhấn và thả đều trên backdrop. @param {Event} event Sự kiện trình duyệt. @returns {void} */ (event) => {
+    if (state.backdropDown && actions.outsidePanel(event)) actions.closeChat(true);
     state.backdropDown = false;
   });
-  mobileMedia.addEventListener("change", () => { if (ui.panel.open) setMode(false); });
-  narrowMedia.addEventListener("change", () => { if (ui.panel.open) setMode(false); });
-  document.addEventListener("fullscreenchange", () => syncExpandedMapState(Boolean(document.fullscreenElement)));
-  window.addEventListener("ie104:mindmap-expanded", (event) => syncExpandedMapState(Boolean(event.detail?.expanded)));
-  window.addEventListener("ie104:context-change", renderContext);
-  window.addEventListener("pagehide", () => {
-    recoverAbortedTurn();
+  mobileMedia.addEventListener("change", /** Áp dụng lại chế độ panel khi đổi breakpoint di động. @returns {void} */ () => { if (ui.panel.open) actions.setMode(false); });
+  narrowMedia.addEventListener("change", /** Áp dụng lại kiểu modal khi đổi breakpoint hẹp. @returns {void} */ () => { if (ui.panel.open) actions.setMode(false); });
+  document.addEventListener("fullscreenchange", /** Đồng bộ panel với trạng thái toàn màn hình của trang. @returns {void} */ () => actions.syncExpandedMapState(Boolean(document.fullscreenElement)));
+  window.addEventListener("ie104:mindmap-expanded", /** Đồng bộ panel khi sơ đồ đổi chế độ mở rộng. @param {Event} event Sự kiện trình duyệt. @returns {void} */ (event) => actions.syncExpandedMapState(Boolean(event.detail?.expanded)));
+  window.addEventListener("ie104:context-change", actions.renderContext);
+  window.addEventListener("pagehide", /** Khôi phục câu hỏi đang gửi trước khi rời trang. @returns {void} */ () => {
+    actions.recoverAbortedTurn();
     ui.status.textContent = "";
     ui.retry.hidden = true;
   });
-  window.addEventListener("pageshow", (event) => {
+  window.addEventListener("pageshow", /** Khôi phục phiên và giao diện khi quay lại từ bộ nhớ trang. @param {Event} event Sự kiện trình duyệt. @returns {void} */ (event) => {
     if (!event.persisted) return;
-    recoverAbortedTurn();
+    actions.recoverAbortedTurn();
     Object.assign(session, readSession());
     ui.input.value = session.draft;
     ui.confirm.hidden = true;
-    syncInputUi();
-    renderContext();
-    if (session.mode === "collapsed") closeChat(false);
-    else setMode(false);
-    rebuildLog(true);
+    actions.syncInputUi();
+    actions.renderContext();
+    if (session.mode === "collapsed") actions.closeChat(false);
+    else actions.setMode(false);
+    actions.rebuildLog(true);
   });
-  window.visualViewport?.addEventListener("resize", syncViewport);
-  window.visualViewport?.addEventListener("scroll", syncViewport);
+  window.visualViewport?.addEventListener("resize", actions.syncViewport);
+  window.visualViewport?.addEventListener("scroll", actions.syncViewport);
+}
 
-  syncInputUi();
-  renderContext();
+/**
+ * Khôi phục giao diện và theo dõi tiêu đề trang.
+ * @param {object} chat Phiên, DOM, trạng thái và thao tác của widget.
+ * @returns {void} Không trả về giá trị.
+ */
+function initializeChatView({ session, ui, actions }) {
+  actions.syncInputUi();
+  actions.renderContext();
   if (session.mode !== "collapsed") {
-    setMode(false);
-    fetchChatStatus().then(info => { if (info?.rateLimit) updateQuota(info.rateLimit); });
+    actions.setMode(false);
+    fetchChatStatus().then(/** Cập nhật hạn mức nếu endpoint trả trạng thái hợp lệ. @param {object|null} info Trạng thái server. @returns {void} */ info => { if (info?.rateLimit) actions.updateQuota(info.rateLimit); });
   }
-  rebuildLog(true);
+  actions.rebuildLog(true);
 
   const heading = document.querySelector("h1");
   if (heading) {
-    new MutationObserver(renderContext).observe(heading, { childList: true, subtree: true, characterData: true });
+    new MutationObserver(actions.renderContext).observe(heading, { childList: true, subtree: true, characterData: true });
   }
+}
+
+/** Khởi tạo và kết nối các bộ điều khiển widget. @returns {void} */
+function mountChat() {
+  const session = readSession();
+  const ui = createChatElements(session.draft);
+  const state = {
+    pending: false,
+    pendingQuestion: "",
+    request: null,
+    modal: false,
+    backdropDown: false,
+    typingEl: null,
+    followUpsEl: null,
+    cooldownTimer: 0,
+    cooldownLeft: 0,
+    wasOpenBeforeExpand: false,
+  };
+
+  // Nối đủ thao tác dùng chung trước khi khởi tạo hoặc nhận sự kiện.
+  const chat = { session, ui, state, actions: {} };
+  Object.assign(chat.actions, createComposerController(chat));
+  Object.assign(chat.actions, createMessageLogController(chat));
+  Object.assign(chat.actions, createRequestController(chat));
+  Object.assign(chat.actions, createPanelController(chat));
+  bindChatEvents(chat);
+  initializeChatView(chat);
 }
 
 document.addEventListener("DOMContentLoaded", mountChat);
