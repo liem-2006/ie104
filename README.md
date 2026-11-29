@@ -26,6 +26,27 @@ Clone fork cá nhân, lấy upstream/integration/job-2 làm nền cho nhánh tas
 2. Mở index.html để vào Khám phá hoặc Giảng viên.
 3. Không mở bằng file:// vì ES module và fetch cần HTTP. Không cần npm install để chạy website.
 
+### Demo chatbot Gemini trên máy
+
+Dùng Node.js 20 trở lên. Sau khi thu hồi khóa cũ, nhập khóa mới trong PowerShell từ thư mục repo rồi chạy server.
+
+```powershell
+$geminiSecret = Read-Host 'Khóa Gemini mới' -AsSecureString
+$env:GEMINI_API_KEY = [System.Net.NetworkCredential]::new('', $geminiSecret).Password
+Remove-Variable geminiSecret
+node demo/server.mjs
+```
+
+Mở [UIT Discovery local](http://127.0.0.1:4173/) và chọn **Hỏi trợ lý**. Có thể đặt `GEMINI_MODEL` nếu dự án dùng model khác và `DEMO_PORT` nếu cổng 4173 đang bận. Sau khi dừng server bằng Ctrl+C, dùng `Remove-Item Env:GEMINI_API_KEY` để gỡ khóa khỏi phiên PowerShell.
+
+- Thử hỏi “Em đã học CS114. Có đề tài nào phù hợp?” trên Khám phá. Mở một đề tài, hỏi tiếp “Em nên học nhánh nào trước?” rồi dùng **Xem trên sơ đồ**. Lịch sử được lưu trong tab và có thể xóa bằng **Tùy chọn → Bắt đầu lại**.
+- API demo chạy ở loopback. Trình duyệt gửi câu hỏi và ngữ cảnh tới server local. Server gửi các bản ghi liên quan và tối đa sáu lượt hội thoại gần nhất tới Gemini. Khóa được lấy từ môi trường của server.
+- Khi chạy bằng máy chủ tĩnh, nút chat hướng dẫn mở bản demo local. Giao diện tra cứu của đồ án vẫn chạy bằng JSON cục bộ.
+
+Kiểm tra nhanh API khi server đang chạy bằng `Invoke-RestMethod http://127.0.0.1:4173/api/chat`. Trường `available` cho biết đã cấu hình khóa trong tiến trình. Để xác minh model và quota, gửi một câu hỏi thật trong giao diện.
+
+**Trạng thái bàn giao local.** Nhánh `feature/chatbot-local` bắt đầu từ `f8a41f0`. Đã kiểm tra khởi tạo chat ở bảy trang, bố cục Edge tại mười chiều rộng từ 320 đến 1440px, khôi phục hội thoại khi chuyển trang và mở đúng node trên mobile với API mô phỏng. Axe không báo lỗi trong khung chat ở 375 và 1440px với hai theme. HTML kiểm tra bằng html-validate với quy tắc dấu tự đóng theo định dạng hiện có của repo. Các bước còn lại là thử hai lượt Gemini bằng khóa mới, kiểm tra bàn phím ảo trên điện thoại thật và rà lại zoom 200% cùng Lighthouse.
+
 Có đủ 37 chủ đề thuộc 3 nhóm và 16 hồ sơ giảng viên. Giao diện tra cứu học thuật, sáng/tối. Tìm/lọc/sắp xếp hoạt động trên toàn bộ JSON rồi phân trang 12 chủ đề; đổi bộ lọc về trang 1. Khi mở một chủ đề, Roadmap hiển thị Sơ đồ và tự căn vừa phần cây đang hiển thị vào khung nhìn ở mọi kích thước màn hình. Khi chuyển sang Danh sách lần đầu sau khi tải chủ đề, tất cả nhánh đều thu gọn. Nút sáng/tối nằm trên header của mọi trang; lựa chọn được lưu bằng localStorage và đồng bộ giữa các tab. Khi chưa chọn, JavaScript mặc định giao diện sáng; CSS dự phòng khi tắt JavaScript theo hệ điều hành/trình duyệt. Email hiển thị dạng văn bản để đọc và sao chép; tên giảng viên và nút hồ sơ vẫn dẫn tới hồ sơ.
 
 ## Đọc trước khi nhận việc
