@@ -816,7 +816,9 @@ html[data-theme="dark"] #page-topic-detail {
   #page-topic-detail .topic-switcher {
     padding-top: 4px;
   }
+}
 
+@media (min-width: 1440px) {
   #page-topic-detail .roadmap-footnote {
     white-space: nowrap;
   }

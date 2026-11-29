@@ -204,6 +204,7 @@ function revealChatNode(path) {
   for (let parent = node.parent; parent; parent = parent.parent) parent.collapsed = false;
   state.chatFocusId = node.id;
   showMap();
+  highlightSelectedNode(node);
 }
 
 /** Đọc chế độ roadmap và các mục danh sách đang mở. @returns {{view: string, openSections: number[]}} Trạng thái xem. */
@@ -1394,7 +1395,8 @@ function initToolbarControls() {
     syncFullscreenButtonState();
   }
 
-  window.addEventListener("resize", resizeMap);
+  window.addEventListener("resize", () => resizeMap(false));
+  window.addEventListener("ie104:chat-layout", () => resizeMap(true));
   window.addEventListener("scroll", hideOutcomeHelp, { passive: true });
 }
 
@@ -1476,14 +1478,15 @@ function applyMindmapHint() {
 }
 
 /**
- * Dọn tooltip nổi và căn lại sơ đồ khi chiều ngang viewport thay đổi.
+ * Dọn tooltip nổi và căn lại sơ đồ khi chiều ngang khung nhìn hoặc khung sơ đồ thay đổi.
+ * @param {boolean} [force=false] Bắt buộc căn lại kể cả khi window.innerWidth không đổi (vd: bật/tắt chat docked).
  * @returns {void}
  */
-function resizeMap() {
+function resizeMap(force = false) {
   hideOutcomeHelp();
-  const currentWidth = window.innerWidth;
-  if (currentWidth === state.lastViewportWidth) return;
-  state.lastViewportWidth = currentWidth;
+  const viewportWidth = document.getElementById("mindmap-viewport")?.clientWidth || window.innerWidth;
+  if (!force && viewportWidth === state.lastViewportWidth) return;
+  state.lastViewportWidth = viewportWidth;
   if (state.activeView === "mindmap") renderMindMap(true);
 }
 
@@ -1507,6 +1510,7 @@ function setPseudoFullscreen(expanded) {
   const component = document.querySelector(".mindmap-component");
   component?.classList.toggle("mindmap-component--expanded", expanded);
   document.body.classList.toggle("mindmap-scroll-locked", expanded);
+  window.dispatchEvent(new CustomEvent("ie104:mindmap-expanded", { detail: { expanded } }));
 }
 
 /**

@@ -4,8 +4,20 @@
   const storageKey = "ie104.theme";
   let preference = readPreference();
   applyTheme();
+  applyPrepaintChatState();
   document.addEventListener("DOMContentLoaded", bindThemeButtons);
   window.addEventListener("storage", handleStorageChange);
+
+  /** Gắn sớm trạng thái dock chat trước first-paint trên màn hình rộng (>= 1200px) để tránh giật bố cục. @returns {void} */
+  function applyPrepaintChatState() {
+    try {
+      if (!window.matchMedia("(min-width: 1200px)").matches) return;
+      const raw = JSON.parse(sessionStorage.getItem("ie104.chat.v1"));
+      if (raw?.mode === "open") document.documentElement.dataset.chatState = "open";
+    } catch {
+      /* Bỏ qua nếu sessionStorage bị khóa. */
+    }
+  }
 
   /** Đọc lựa chọn hợp lệ; storage bị chặn dùng giao diện sáng.
    * @returns {string|null} light/dark hoặc null khi chưa chọn.

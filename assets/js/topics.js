@@ -188,6 +188,7 @@ function syncUrl() {
   // Chỉ thay đổi khi URL thật sự khác hiện tại để tránh ghi thừa.
   if (target !== location.pathname + location.search + location.hash) {
     history.replaceState(history.state, "", target);
+    window.dispatchEvent(new CustomEvent("ie104:context-change"));
   }
 }
 

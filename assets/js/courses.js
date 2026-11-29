@@ -398,6 +398,8 @@ function renderWorkspace(requestedCode = null, restoring = false) {
   }
   renderSelection();
   if (!missingCode && !excludedCode) syncUrl();
+  // Thông báo cho trợ lý cập nhật dòng ngữ cảnh "Đang xem" ngay khi chọn môn khác.
+  window.dispatchEvent(new CustomEvent("ie104:context-change"));
 }
 
 /** Tạo tiêu đề đóng/mở và các dòng mã môn của một tầng kiến thức.
@@ -451,6 +453,7 @@ function renderSelection() {
   reader.replaceChildren();
   if (course) renderCourseReader(reader, course);
   placeReader();
+  window.dispatchEvent(new CustomEvent("ie104:context-change"));
 }
 
 /** Đồng bộ trạng thái nút với kiểu điều khiển ở mỗi kích thước.
