@@ -20,3 +20,8 @@ node_modules/
 # Tài liệu và cấu hình trợ lý lưu tại workspace
 /.agents/
 /idea/
+
+# Hướng dẫn quản lý nhóm và cấu hình cộng tác chỉ giữ local
+/AGENTS.md
+/CONTRIBUTING.md
+/.github/
