@@ -1,5 +1,7 @@
 # IE104 — UIT Discovery
 
+**Job 5.** Thành viên đọc [hướng dẫn chạy chatbot Gemini và gửi đề xuất nâng cấp](JOB-5.md) để bắt đầu trên nhánh `job5-chatbot`.
+
 Trên nhánh `job4-base`, đọc [các thay đổi Job 4](JOB-4.md) để biết phần tích hợp từ PR của Hải và các cập nhật sau đó.
 
 ## Bắt đầu Job 3 — ôn vấn đáp đồ án
@@ -41,7 +43,7 @@ Mở [UIT Discovery local](http://127.0.0.1:4173/) và chọn **Hỏi trợ lý*
 
 - Thử hỏi “Em đã học CS114. Có đề tài nào phù hợp?” trên Khám phá. Mở một đề tài, hỏi tiếp “Em nên học nhánh nào trước?” rồi dùng **Xem trên sơ đồ**. Hội thoại, bản nháp và trạng thái mở được lưu trong tab. Nút hình bút **Hội thoại mới** dùng để xóa cuộc trò chuyện sau khi xác nhận.
 - API demo chạy ở loopback. Trình duyệt gửi câu hỏi và ngữ cảnh tới server local. Server gửi các bản ghi liên quan và tối đa sáu lượt hội thoại gần nhất tới Gemini. Khóa được lấy từ môi trường của server.
-- Khi chạy bằng máy chủ tĩnh, nút chat hướng dẫn mở bản demo local. Giao diện tra cứu của đồ án vẫn chạy bằng JSON cục bộ.
+- Máy chủ tĩnh phục vụ giao diện tra cứu từ JSON. Để gửi câu hỏi tới Gemini, mở địa chỉ của server Node ở trên.
 
 Kiểm tra nhanh API khi server đang chạy bằng `Invoke-RestMethod http://127.0.0.1:4173/api/chat`. Trường `available` cho biết đã cấu hình khóa trong tiến trình. Để xác minh model và quota, gửi một câu hỏi thật trong giao diện.
 
