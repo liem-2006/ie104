@@ -37,9 +37,8 @@ Clone repo và mở terminal tại thư mục gốc.
 | `images/` | Logo và tài nguyên hình ảnh của website |
 | `data/` | `research-data.json`, `lecturers.json`, `courses.json` |
 | `demo/` | Máy chủ relay cục bộ (`server.mjs`) và lập chỉ mục/catalog (`grounding.mjs`) |
-| `idea/` | Hợp đồng dữ liệu, kế hoạch tích hợp và quy chuẩn dự án |
 | `.gitignore` | Mẫu bỏ qua cấu hình môi trường, log, tệp tạm và thư mục phụ thuộc cục bộ |
 
 ## Đọc thêm
 
-- [Quy chuẩn code IE104](AGENTS.md) · [Hướng dẫn đóng góp](CONTRIBUTING.md) · [Quyết định hiện hành](idea/README.md)
+- [Quy chuẩn code IE104](AGENTS.md) · [Hướng dẫn đóng góp](CONTRIBUTING.md)

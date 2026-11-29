@@ -16,3 +16,7 @@ Thumbs.db
 node_modules/
 .vscode/
 .idea/
+
+# Tài liệu và cấu hình trợ lý lưu tại workspace
+/.agents/
+/idea/
