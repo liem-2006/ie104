@@ -1013,7 +1013,7 @@ Lighthouse mobile chạy một lượt mỗi trang qua Edge headless, giao diệ
 
 Trang chủ, Khám phá, chi tiết roadmap và Môn học dưới mốc Performance 90. Bản này dùng để duyệt tích hợp giao diện và chức năng.
 
-[Ảnh đối chiếu bảy trang](minh-chung-giao-dien/job4-hai-detsu/) có cặp `source-*` từ PR phụ trách và `candidate-*` từ bản ghép. [JOB-4.md](../JOB-4.md) ghi lịch sử theo thành viên và cách tự kiểm tra. Trạng thái của bản ghép là local, chờ nhóm trưởng duyệt.
+[Ảnh đối chiếu bảy trang](minh-chung-giao-dien/job4-hai-detsu/) có cặp `source-*` từ PR phụ trách và `candidate-*` từ bản ghép. `JOB-4.md` (trên nhánh `job4-base`) ghi lịch sử theo thành viên và cách tự kiểm tra. Trạng thái của bản ghép là local, chờ nhóm trưởng duyệt.
 
 
 ## Job 4 — đồng bộ UX và khôi phục trạng thái khi quay lại
