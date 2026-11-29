@@ -13,23 +13,26 @@ cd ie104
 
 Nếu đã clone **repo của nhóm**, mở terminal tại thư mục repo có cây làm việc sạch rồi chạy `git fetch origin`, `git switch main` (hoặc `git switch job5-chatbot`) và `git pull --ff-only`.
 
-## 2. Cài khóa Gemini và chạy local
+## 2. Gắn API key Gemini và chạy local
 
-1. Kiểm tra `node --version`. Nếu máy chưa có Node, cài Node.js 22 trở lên rồi mở lại PowerShell. Server dùng các module tích hợp sẵn.
-2. Mỗi thành viên tạo khóa riêng cho project có quyền dùng Gemini. Quota và chi phí, nếu có, thuộc project của khóa đó. [Quản lý khóa Google AI Studio](https://aistudio.google.com/apikey)
-3. Tại thư mục gốc repo chứa `demo/`, chạy đoạn sau. Dán khóa khi PowerShell hỏi. Khóa chỉ được truyền qua biến môi trường (hoặc lưu ở biến môi trường User của Windows). Giữ khóa ngoài mã nguồn, `.env` không commit, ảnh minh chứng và PR.
+1. Kiểm tra `node --version` (cần Node.js `20+`, khuyến nghị `22+`). Server chạy hoàn toàn bằng các module tích hợp sẵn của Node, không cần `npm install`.
+2. Tạo hoặc lấy Gemini API key cá nhân tại [Google AI Studio](https://aistudio.google.com/apikey). Quota và chi phí (nếu có) thuộc project chứa khóa đó.
+3. **Gắn khóa qua biến môi trường `GEMINI_API_KEY`** (server tự động đọc biến này khi khởi động — tuyệt đối không dán khóa trực tiếp vào code, ảnh minh chứng hay PR):
+   - **Cách A — Gắn tạm trong terminal hiện tại** (tự xóa khi đóng terminal):
+     - *PowerShell (Windows):* `$env:GEMINI_API_KEY = "<khóa_của_bạn>"`
+     - *Bash / Zsh (macOS, Linux, Git Bash):* `export GEMINI_API_KEY="<khóa_của_bạn>"`
+   - **Cách B — Lưu sẵn ở biến môi trường người dùng** (dùng cho nhiều lần chạy):
+     - *Windows:* Thêm biến `GEMINI_API_KEY` vào **User Environment Variables** của hệ điều hành (hoặc chạy `[Environment]::SetEnvironmentVariable("GEMINI_API_KEY", "<khóa_của_bạn>", "User")`), sau đó mở lại terminal.
+     - *macOS / Linux:* Thêm `export GEMINI_API_KEY="<khóa_của_bạn>"` vào file cấu hình shell cá nhân (`~/.zshrc` hoặc `~/.bashrc`).
+4. Mở terminal tại **thư mục gốc repo** (nơi chứa `demo/`) và chạy:
 
-```powershell
-$geminiSecret = Read-Host 'Nhap Gemini API key cua ban' -AsSecureString
-$env:GEMINI_API_KEY = [System.Net.NetworkCredential]::new('', $geminiSecret).Password
-Remove-Variable geminiSecret
+```bash
 node demo/server.mjs
 ```
 
-4. Giữ terminal đang chạy và mở **http://127.0.0.1:4173/** (hoặc `/topics/`). Bấm **Hỏi trợ lý**. Giao diện tĩnh cần server Node ở bước 3 để gọi `/api/chat`.
-5. Dừng bằng `Ctrl+C`. Chạy `Remove-Item Env:GEMINI_API_KEY` nếu muốn xóa khóa khỏi phiên PowerShell hiện tại.
+5. Mở đúng **địa chỉ local được in ra trong terminal** (mặc định là `http://127.0.0.1:4173`, thay đổi được qua biến `DEMO_PORT`; model đổi qua `GEMINI_MODEL`) trên trình duyệt rồi bấm **Hỏi trợ lý**. Nhấn `Ctrl+C` khi muốn tắt server.
 
-**Nếu chat chưa trả lời:** mở **http://127.0.0.1:4173/api/chat**. Kiểm tra `available: true` và trường `rateLimit` (`remaining`/`limit`/`resetSeconds`). Nếu `available: false`, nhập khóa ở đúng terminal rồi khởi động lại. Có thể đặt `$env:GEMINI_MODEL` nếu project dùng model khác, hoặc `$env:DEMO_PORT = '4180'` nếu cổng 4173 đang bận.
+**Kiểm tra nhanh khi chat chưa trả lời:** truy cập `<địa_chỉ_server>/api/chat`. Nếu `available: false`, nghĩa là tiến trình chạy server chưa nhận được biến `GEMINI_API_KEY` — hãy gắn biến ở đúng terminal rồi khởi động lại server. Trường `rateLimit` cho biết số lượt còn lại trong cửa sổ 10 phút; mã `429` báo hết lượt tạm thời hoặc hết quota trên Google AI Studio.
 
 ## 3. Những thay đổi hiện tại sau nâng cấp
 
