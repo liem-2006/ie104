@@ -114,6 +114,7 @@ const state = {
   fitAfterRender: false,
   expandFocusNode: null,
   toggleFocusId: "",
+  chatFocusId: "",
   nodeBounds: null,
   canvasInitialized: false,
   lastViewportWidth: 0,
@@ -127,6 +128,20 @@ document.addEventListener("DOMContentLoaded", initTopicDetailPage);
  */
 async function initTopicDetailPage() {
   const pageHistory = createPageHistory("topic-detail", readDetailHistory);
+  const rawPath = new URLSearchParams(window.location.search).get("chatNode");
+  let pendingPath = rawPath && /^\d+(\.\d+)*$/.test(rawPath)
+    ? rawPath.split(".").map(Number)
+    : null;
+
+  /** Nhận đường dẫn keyword từ chatbot, kể cả khi JSON đang tải.
+   * @param {CustomEvent<number[]>} event Đường dẫn theo chỉ số trong cây nguồn.
+   * @returns {void}
+   */
+  function handleChatNode(event) {
+    if (state.rootNode) revealChatNode(event.detail);
+    else pendingPath = event.detail;
+  }
+  window.addEventListener("ie104:chat-node", handleChatNode, true);
   state.lastViewportWidth = window.innerWidth;
 
   try {
@@ -160,6 +175,7 @@ async function initTopicDetailPage() {
     }
     if (pageHistory.state?.view === "cards") showCards();
     else showMap();
+    if (pendingPath) revealChatNode(pendingPath);
   } catch {
     // Chỉ hiện thông báo cho người dùng, không để console đỏ (tiêu chí "console sạch").
     renderErrorMessage("Không thể tải dữ liệu chủ đề. Hãy tải lại trang để thử lại.");
@@ -169,6 +185,25 @@ async function initTopicDetailPage() {
     document.getElementById("topic-load-status")?.remove();
     pageHistory.restore();
   }
+}
+
+/**
+ * Mở các nhánh tổ tiên của keyword được chatbot trỏ tới và chuyển sang sơ đồ.
+ * @param {number[]} path Chỉ số keyword gốc và các chỉ số con theo JSON của chủ đề.
+ * @returns {void}
+ */
+function revealChatNode(path) {
+  if (!Array.isArray(path) || !path.length) return;
+  let node = state.rootNode;
+  for (const index of path) {
+    if (!Number.isSafeInteger(index) || index < 0) return;
+    node = node.children[index];
+    if (!node) return;
+  }
+  // Chỉ mở nhánh sau khi đã xác định toàn bộ đường dẫn hợp lệ.
+  for (let parent = node.parent; parent; parent = parent.parent) parent.collapsed = false;
+  state.chatFocusId = node.id;
+  showMap();
 }
 
 /** Đọc chế độ roadmap và các mục danh sách đang mở. @returns {{view: string, openSections: number[]}} Trạng thái xem. */
@@ -632,6 +667,12 @@ function finishMapInteraction() {
   state.fitAfterRender = false;
   state.expandFocusNode = null;
   state.toggleFocusId = "";
+  if (state.chatFocusId) {
+    const card = document.getElementById(state.chatFocusId)?.querySelector(".mindmap-node__card");
+    state.chatFocusId = "";
+    document.getElementById("mindmap-viewport")?.scrollIntoView({ block: "center" });
+    card?.focus({ preventScroll: true });
+  }
 }
 
 /**
