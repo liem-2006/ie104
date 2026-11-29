@@ -1,5 +1,5 @@
 /** @file Hợp đồng dữ liệu và URL dùng chung cho tất cả các trang. */
-const projectRoot = new URL("../../", import.meta.url);
+const projectRoot = new URL("../", import.meta.url);
 const cache = new Map();
 /** Bảng ánh xạ ổn định mã nhóm -> sắc độ hiển thị ("1".."6") trong phiên tải dữ liệu. */
 const groupToneMap = new Map();

@@ -303,7 +303,7 @@ function buildIndex() {
 
   records.push(
     makeRecord(
-      { kind: "page", path: "about/", label: "Giới thiệu đồ án IE104 — UIT Discovery" },
+      { kind: "page", path: "about.html", label: "Giới thiệu đồ án IE104 — UIT Discovery" },
       aboutInfo,
       ["đồ án", "ie104", "thành viên", "nhóm trưởng", "giảng viên hướng dẫn", "võ tấn khoa", "lê sỹ liêm", "vũ đình hải", "quách tuấn kiệt", "huỳnh châu kiệt", "về chúng tôi"],
     ),

@@ -2,9 +2,9 @@
 import { courseUrl, element, lecturerUrl, readTopicQuery, topicUrl } from "./data.js";
 
 const STORAGE_KEY = "ie104.chat.v1";
-const ENDPOINT = new URL("../../api/chat", import.meta.url);
-const SITE_ROOT = new URL("../../", import.meta.url);
-const ALLOWED_PAGES = new Set(["topics/", "courses/", "lecturers/", "about/"]);
+const SITE_ROOT = new URL("../", import.meta.url);
+const ENDPOINT = new URL("api/chat", SITE_ROOT);
+const ALLOWED_PAGES = new Set(["topics/", "courses/", "lecturers/", "about.html"]);
 const REF_KIND_LABELS = { node: "Sơ đồ", topic: "Đề tài", lecturer: "GV", course: "Môn", page: "Trang" };
 const GROUP_LABELS = { sec: "An toàn thông tin", data: "Dữ liệu & dự báo", nlp: "AI ngôn ngữ" };
 const PAGE_CONTEXT_LABELS = {

@@ -301,7 +301,7 @@ async function serveSite(request, response, pathname) {
   }
   let pathnameDecoded = decodeURIComponent(pathname);
   if (pathnameDecoded.endsWith("/")) pathnameDecoded += "index.html";
-  const allowed = /^\/(?:index\.html|404\.html|(?:about|assets|courses|data|lecturers|saved|topics)\/[\p{L}\p{N}_@. /-]+)$/u;
+  const allowed = /^\/(?:index\.html|about\.html|404\.html|(?:about|css|js|images|courses|data|lecturers|saved|topics)\/[\p{L}\p{N}_@. /-]+)$/u;
   const mime = mimeTypes.get(extname(pathnameDecoded).toLowerCase());
   // Chỉ cho phép tài sản web và chặn đường dẫn trỏ ra ngoài cây website.
   if (!mime || !allowed.test(pathnameDecoded) || pathnameDecoded.split("/").some(isHiddenSegment)) {
