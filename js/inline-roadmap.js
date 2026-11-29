@@ -55,7 +55,7 @@ export function createInlineRoadmapDrawer(entry, options) {
   // Context thuộc một instance; không chia sẻ trạng thái pan/zoom giữa các panel.
   const listeners = new AbortController();
   const context = { ...dom, localState, collapsed, markerId, listeners };
-  const renderer = createInlineRenderer(context);
+  const renderer = createInlineRenderer(context, saveView);
   const observer = new ResizeObserver(renderer.handleViewportResize);
   bindInlineInteractions(context, renderer, saveView);
 
@@ -166,10 +166,11 @@ function createControlButton(label, ariaLabel, extraClass = "") {
 /**
  * Tạo bộ đo, bố trí và vẽ cây của một panel.
  * @param {object} context DOM và trạng thái riêng của panel.
+ * @param {() => void} saveView Lưu trạng thái thu gọn và khung nhìn hiện tại.
  * @returns {object} Các thao tác dựng cây và căn khung.
  */
-function createInlineRenderer(context) {
-  const { viewport, stage, svg, nodesLayer, linksGroup, markerId, localState } = context;
+function createInlineRenderer(context, saveView) {
+  const { viewport, stage, svg, nodesLayer, linksGroup, markerId, localState, collapsed } = context;
   /**
    * Dựng DOM các node đang mở, đo kích thước thật, xếp cột ngang, vẽ đường cong và căn vừa khung.
    * @param {boolean} [shouldFit=false] Có căn vừa toàn bộ sơ đồ vào viewport hay không.
