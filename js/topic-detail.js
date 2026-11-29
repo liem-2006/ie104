@@ -323,6 +323,40 @@ function attachDialogBackdropClose(dialog, onClose) {
 }
 
 /**
+ * Lọc chủ đề theo email chuẩn hóa và từ khóa, giữ nhóm và thứ tự tên tiếng Việt.
+ * @param {{groups: object[]}} data Dữ liệu nguồn không bị thay đổi.
+ * @param {string|undefined} email Email giảng viên có thể chứa alias.
+ * @param {string} [keyword=""] Từ khóa tìm trong tên chủ đề.
+ * @returns {{group: object, topics: object[]}[]} Nhóm còn chủ đề phù hợp.
+ */
+function filterLecturerTopics(data, email, keyword = "") {
+  const currentEmail = normalizeEmail(email);
+  const query = searchText(keyword);
+  const groups = [];
+  for (const entry of data.groups) {
+    const topics = [];
+    for (const topic of Array.isArray(entry.topics) ? entry.topics : []) {
+      // Giữ đối tượng gốc để bộ chọn nhận đúng chủ đề đang xem.
+      if (currentEmail && normalizeEmail(topic.lecturer?.email) === currentEmail
+          && searchText(topic.name).includes(query)) topics.push(topic);
+    }
+    topics.sort(compareTopicNames);
+    if (topics.length) groups.push({ group: entry.group, topics });
+  }
+  return groups;
+}
+
+/**
+ * So sánh tên chủ đề theo bảng chữ cái tiếng Việt.
+ * @param {object} a Chủ đề thứ nhất.
+ * @param {object} b Chủ đề thứ hai.
+ * @returns {number} Thứ tự tên dùng cho Array.sort.
+ */
+function compareTopicNames(a, b) {
+  return a.name.localeCompare(b.name, "vi");
+}
+
+/**
  * Dựng bộ chuyển chủ đề cùng giảng viên; ẩn hoàn toàn khi giảng viên chỉ có 1 đề tài.
  * @param {object} data Dữ liệu nghiên cứu gồm danh sách nhóm.
  * @param {object} currentTopic Chủ đề hiện tại để đối chiếu giảng viên và đánh dấu đang xem.
@@ -334,22 +368,9 @@ function renderQuickTopicSwitcher(data, currentTopic) {
 
   container.replaceChildren();
 
-  /**
-   * Kiểm tra chủ đề có thuộc cùng giảng viên hiện tại hay không (hỗ trợ email alias).
-   * @param {object} topic Chủ đề cần đối chiếu.
-   * @returns {boolean} True nếu cùng giảng viên hướng dẫn.
-   */
-  function matchesLecturer(topic) {
-    const currentEmail = normalizeEmail(currentTopic.lecturer?.email);
-    return Boolean(currentEmail) && normalizeEmail(topic.lecturer?.email) === currentEmail;
-  }
-
-  // Đếm tổng số chủ đề của giảng viên hiện tại trên toàn bộ các nhóm
+  const lecturerGroups = filterLecturerTopics(data, currentTopic.lecturer?.email);
   let totalCount = 0;
-  for (const entry of data.groups) {
-    const topics = Array.isArray(entry.topics) ? entry.topics : [];
-    totalCount += topics.filter(matchesLecturer).length;
-  }
+  for (const entry of lecturerGroups) totalCount += entry.topics.length;
 
   // Nếu giảng viên chỉ có 1 chủ đề, ẩn hoàn toàn vùng chuyển chủ đề để header dàn đủ 1 cột
   if (totalCount <= 1) {
@@ -453,30 +474,16 @@ function renderQuickTopicSwitcher(data, currentTopic) {
    */
   function renderChoices() {
     const fragment = document.createDocumentFragment();
-    const query = searchText(search.value);
+    const groups = filterLecturerTopics(
+      { groups: lecturerGroups }, currentTopic.lecturer?.email, search.value,
+    );
     let count = 0;
 
-    /**
-     * Đối chiếu tên chủ đề với từ khóa không dấu.
-     * @param {object} topic Chủ đề cần lọc.
-     * @returns {boolean} True nếu tên chủ đề chứa từ khóa.
-     */
-    function matchesSearch(topic) {
-      return searchText(topic.name).includes(query);
-    }
-
-    for (const entry of data.groups) {
-      const matches = entry.topics
-        .filter(matchesLecturer)
-        .filter(matchesSearch)
-        .slice()
-        .sort(compareNames);
-      if (!matches.length) continue;
-
+    for (const entry of groups) {
       const section = element("section", "topic-picker__group");
       section.append(element("h3", "", entry.group.name));
 
-      for (const topic of matches) {
+      for (const topic of entry.topics) {
         const link = element("a", "topic-picker__item");
         link.href = topicUrl(entry.group, topic);
         link.append(element("span", "topic-picker__name", topic.name));
@@ -493,16 +500,6 @@ function renderQuickTopicSwitcher(data, currentTopic) {
 
     list.replaceChildren(fragment);
     status.textContent = count ? count + " chủ đề" : "Không tìm thấy chủ đề phù hợp.";
-  }
-
-  /**
-   * So sánh tên chủ đề theo bảng chữ cái tiếng Việt.
-   * @param {object} a Chủ đề thứ nhất.
-   * @param {object} b Chủ đề thứ hai.
-   * @returns {number} Giá trị thứ tự cho Array.sort.
-   */
-  function compareNames(a, b) {
-    return a.name.localeCompare(b.name, "vi");
   }
 }
 
@@ -1344,10 +1341,7 @@ function zoomAtPoint(targetScale, anchorX, anchorY) {
   // Quy đổi điểm neo từ tọa độ viewport sang tọa độ thế giới để giữ điểm neo đứng yên
   const worldX = (anchorX - state.panX) / state.scale;
   const worldY = (anchorY - state.panY) / state.scale;
-  state.panX = anchorX - worldX * newScale;
-  state.panY = anchorY - worldY * newScale;
-  state.scale = newScale;
-  applyTransform();
+  applyAnchoredZoom(newScale, anchorX, anchorY, worldX, worldY);
 }
 
 /**
@@ -1733,6 +1727,32 @@ function initCanvasViewport() {
   if (!viewport || !nodesLayer) return;
   state.canvasInitialized = true;
 
+  attachCanvasPointerEvents(viewport);
+  viewport.addEventListener("keydown", handleViewportKeydown);
+  nodesLayer.addEventListener("focusin", ensureFocusedNodeVisible, true);
+  viewport.addEventListener("wheel", handleCanvasWheel, { passive: false });
+}
+
+/**
+ * Zoom quanh con trỏ khi giữ Ctrl; cuộn thường tiếp tục cuộn trang.
+ * @param {WheelEvent} event Sự kiện cuộn trên viewport đã đăng ký.
+ * @returns {void}
+ */
+function handleCanvasWheel(event) {
+  if (!event.ctrlKey) return;
+  event.preventDefault();
+  hideOutcomeHelp();
+  const zoomFactor = Math.sign(event.deltaY) < 0 ? 1.035 : 0.965;
+  const rect = event.currentTarget.getBoundingClientRect();
+  zoomAtPoint(state.scale * zoomFactor, event.clientX - rect.left, event.clientY - rect.top);
+}
+
+/**
+ * Đăng ký và quản lý vòng đời kéo/chụm con trỏ trong viewport.
+ * @param {HTMLElement} viewport Khung nhận thao tác kéo và chụm.
+ * @returns {void}
+ */
+function attachCanvasPointerEvents(viewport) {
   const activePointers = new Map();
   let isPinching = false;
   let pinchStartDist = 1;
@@ -1888,14 +1908,9 @@ function initCanvasViewport() {
 
       if (isPinching && activePointers.size >= 2) {
         const { dist, midX, midY } = getPinchGeometry();
-        const nextScale = Math.min(
-          Math.max(pinchStartScale * (dist / pinchStartDist), CONFIG.MIN_ZOOM),
-          CONFIG.MAX_ZOOM,
+        applyAnchoredZoom(
+          pinchStartScale * (dist / pinchStartDist), midX, midY, pinchWorldX, pinchWorldY,
         );
-        state.scale = nextScale;
-        state.panX = midX - pinchWorldX * nextScale;
-        state.panY = midY - pinchWorldY * nextScale;
-        applyTransform();
         return;
       }
 
@@ -1939,34 +1954,35 @@ function initCanvasViewport() {
   window.addEventListener("pointerup", endPointerPan);
   window.addEventListener("pointercancel", endPointerPan);
   viewport.addEventListener("lostpointercapture", endPointerPan);
-  window.addEventListener("blur", () => {
-    activePointers.clear();
-    isPinching = false;
-    endPointerPan();
-  });
-  viewport.addEventListener("keydown", handleViewportKeydown);
-  nodesLayer.addEventListener("focusin", ensureFocusedNodeVisible, true);
-
-  viewport.addEventListener(
-    "wheel",
+  window.addEventListener("blur",
     /**
-     * Zoom quanh vị trí con trỏ khi giữ Ctrl; cuộn thường giữ nguyên hành vi cuộn trang.
-     * @param {WheelEvent} e Sự kiện cuộn chuột trên canvas.
+     * Hủy các con trỏ đang theo dõi khi cửa sổ mất focus.
      * @returns {void}
      */
-    (e) => {
-      if (!e.ctrlKey) return;
-      e.preventDefault();
-      hideOutcomeHelp();
-      const delta = Math.sign(e.deltaY);
-      const zoomFactor = delta < 0 ? 1.035 : 0.965;
-      const rect = viewport.getBoundingClientRect();
-      const mouseX = e.clientX - rect.left;
-      const mouseY = e.clientY - rect.top;
-      zoomAtPoint(state.scale * zoomFactor, mouseX, mouseY);
+    () => {
+      activePointers.clear();
+      isPinching = false;
+      endPointerPan();
     },
-    { passive: false },
   );
+}
+
+/**
+ * Cập nhật transform theo tỷ lệ yêu cầu và điểm neo trong không gian sơ đồ.
+ * @param {number} targetScale Tỷ lệ được yêu cầu bởi cử chỉ chụm.
+ * @param {number} anchorX Tọa độ neo ngang trong viewport.
+ * @param {number} anchorY Tọa độ neo dọc trong viewport.
+ * @param {number} worldX Tọa độ ngang trong sơ đồ trước transform.
+ * @param {number} worldY Tọa độ dọc trong sơ đồ trước transform.
+ * @returns {void}
+ */
+function applyAnchoredZoom(targetScale, anchorX, anchorY, worldX, worldY) {
+  // Giới hạn zoom nhưng giữ nguyên điểm sơ đồ nằm dưới trung điểm hai ngón tay.
+  const nextScale = Math.min(Math.max(targetScale, CONFIG.MIN_ZOOM), CONFIG.MAX_ZOOM);
+  state.scale = nextScale;
+  state.panX = anchorX - worldX * nextScale;
+  state.panY = anchorY - worldY * nextScale;
+  applyTransform();
 }
 
 /**
