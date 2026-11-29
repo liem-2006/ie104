@@ -1,11 +1,18 @@
+# Tệp do hệ điều hành tạo
 .DS_Store
 Thumbs.db
+
+# Cấu hình môi trường cục bộ
 .env
 .env.*
 !.env.example
+
+# Nhật ký và tệp tạm
 *.log
 *.tmp
 ~$*
+
+# Thư mục phụ thuộc và cấu hình trình soạn thảo
 node_modules/
 .vscode/
 .idea/

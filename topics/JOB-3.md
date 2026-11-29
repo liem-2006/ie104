@@ -7,7 +7,7 @@
 1. Lấy đúng nhánh/SHA nhóm trưởng công bố; chạy HTTP theo [README](../README.md). Không mặc định main đã có bản local mới.
 2. Đọc [ngữ cảnh hiện hành](../idea/README.md) và [lịch sử phần được giao](job2-sua-chua-tv3.md). Phân biệt đóng góp gốc Job 1, phần nhận chéo Job 2 và sửa hậu tích hợp của nhóm trưởng.
 3. Đọc mục chung và mục 3 trong [phân tích kỹ thuật từng trang](../idea/phan-tich-ky-thuat-theo-trang.md); tra [bảng kiến thức](../idea/thong-ke-kien-thuc-ie104.md) để xem nguồn Lab.
-4. Mở HTML → CSS → JS → JSON. File trọng tâm: topics/index.html, assets/css/topics.css, assets/js/topics.js. Cả nhóm phải hiểu thêm assets/js/data.js, theme.js và data/*.json.
+4. Mở HTML → CSS → JS → JSON. File trọng tâm: topics/index.html, css/topics.css, js/topics.js. Cả nhóm phải hiểu thêm js/data.js, theme.js và data/*.json.
 
 ## Công việc cần làm
 

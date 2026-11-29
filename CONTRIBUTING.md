@@ -1,5 +1,7 @@
 # Quy trình đóng góp
 
+Xem [cấu trúc thư mục hiện hành](README.md#cấu-trúc-đang-chạy) trước khi thêm CSS, JavaScript hoặc hình ảnh.
+
 ## Job 3 — quy trình hiện hành
 
 Bản Job 3 được công bố trên `integration/job-3` và cập nhật vào `main`; Job 3 là đọc hiểu, demo và hỏi chéo để chuẩn bị vấn đáp, không giao thêm tính năng/PR code. Task: [TV1](topics/detail/JOB-3.md), [TV2](lecturers/JOB-3.md), [TV3](topics/JOB-3.md). Bản tổng quan `job-history/job-3.md` chỉ lưu local và do nhóm trưởng gửi riêng.
