@@ -31,6 +31,77 @@ export function createInlineRoadmapDrawer(entry, options) {
   const instanceId = ++drawerInstanceCounter;
   const markerId = `inline-roadmap-arrow-${instanceId}`;
 
+  const dom = buildInlineDrawerDom(topic, tone, instanceId, markerId);
+  const { drawer, controls, viewport } = dom;
+  // Trạng thái riêng của từng panel lộ trình inline.
+  const collapsed = new Set(savedView?.collapsed);
+  const localState = {
+    rootNode: buildExpandedTree(topic, collapsed),
+    panX: savedView?.panX ?? 24,
+    panY: savedView?.panY ?? 24,
+    scale: savedView?.scale ?? 1,
+    manualView: savedView?.manualView ?? false,
+    bounds: null,
+    width: 0,
+    mounted: false,
+    isDragging: false,
+    pointerId: null,
+    startX: 0,
+    startY: 0,
+    originPanX: 0,
+    originPanY: 0,
+    moved: false,
+  };
+  // Context thuộc một instance; không chia sẻ trạng thái pan/zoom giữa các panel.
+  const listeners = new AbortController();
+  const context = { ...dom, localState, collapsed, markerId, listeners };
+  const renderer = createInlineRenderer(context);
+  const observer = new ResizeObserver(renderer.handleViewportResize);
+  bindInlineInteractions(context, renderer, saveView);
+
+  /**
+   * Tạo và định vị toàn bộ cây lộ trình mở sẵn; gọi một lần khi panel bắt đầu mở.
+   * @returns {void}
+   */
+  function mount() {
+    if (localState.mounted) return;
+    localState.mounted = true;
+    if (!localState.rootNode.children.length) {
+      controls.hidden = true;
+      viewport.classList.add("inline-roadmap__viewport--empty");
+      viewport.replaceChildren(
+        element("p", "inline-roadmap__empty", "Chủ đề này chưa có dữ liệu lộ trình kiến thức nền."),
+      );
+      return;
+    }
+    renderer.renderTree(!localState.manualView);
+    observer.observe(viewport);
+  }
+
+  /** Ngừng theo dõi kích thước và thao tác kéo sau khi bỏ panel. @returns {void} */
+  function dispose() {
+    observer.disconnect();
+    listeners.abort();
+  }
+
+  /** Lưu nhánh thu gọn và tọa độ hiện tại của sơ đồ. @returns {void} */
+  function saveView() {
+    const { scale, panX, panY, manualView } = localState;
+    onChange({ collapsed: [...collapsed], scale, panX, panY, manualView });
+  }
+
+  return { element: drawer, mount, dispose };
+}
+
+/**
+ * Dựng panel, chưa gắn sự kiện hay đo kích thước.
+ * @param {object} topic Chủ đề nguồn.
+ * @param {string} tone Màu nhóm.
+ * @param {number} instanceId Mã panel duy nhất.
+ * @param {string} markerId Mã mũi tên riêng của panel.
+ * @returns {object} Các điểm gắn DOM.
+ */
+function buildInlineDrawerDom(topic, tone, instanceId, markerId) {
   const drawer = element("div", "topic-inline-roadmap");
   drawer.id = `inline-roadmap-${instanceId}`;
   drawer.dataset.domainTone = tone;
@@ -75,89 +146,30 @@ export function createInlineRoadmapDrawer(entry, options) {
   collapseWrap.append(inner);
   drawer.append(collapseWrap);
 
-  // Trạng thái riêng của từng panel lộ trình inline.
-  const collapsed = new Set(savedView?.collapsed);
-  const localState = {
-    rootNode: buildExpandedTree(topic, collapsed),
-    panX: savedView?.panX ?? 24,
-    panY: savedView?.panY ?? 24,
-    scale: savedView?.scale ?? 1,
-    manualView: savedView?.manualView ?? false,
-    bounds: null,
-    width: 0,
-    mounted: false,
-    isDragging: false,
-    pointerId: null,
-    startX: 0,
-    startY: 0,
-    originPanX: 0,
-    originPanY: 0,
-    moved: false,
-  };
-  const listeners = new AbortController();
-  const observer = new ResizeObserver(handleViewportResize);
+  return { drawer, controls, btnZoomOut, btnZoomIn, btnFit, viewport, stage, svg, linksGroup, nodesLayer };
+}
 
-  btnZoomOut.addEventListener("click", (e) => {
-    e.stopPropagation();
-    zoomBy(-INLINE_CONFIG.ZOOM_STEP);
-  });
-  btnZoomIn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    zoomBy(INLINE_CONFIG.ZOOM_STEP);
-  });
-  btnFit.addEventListener("click", (e) => {
-    e.stopPropagation();
-    fitToViewport();
-    saveView();
-  });
+/**
+ * Tạo nút điều khiển chuẩn kích thước tối thiểu 36px trên thanh công cụ inline.
+ * @param {string} label Nhãn nút.
+ * @param {string} ariaLabel Mô tả trợ năng.
+ * @param {string} [extraClass=""] Lớp CSS bổ sung.
+ * @returns {HTMLButtonElement} Phần tử button.
+ */
+function createControlButton(label, ariaLabel, extraClass = "") {
+  const btn = element("button", "topic-inline-roadmap__btn" + (extraClass ? " " + extraClass : ""), label);
+  btn.type = "button";
+  btn.setAttribute("aria-label", ariaLabel);
+  return btn;
+}
 
-  bindViewportPan();
-
-  /**
-   * Tạo nút điều khiển chuẩn kích thước tối thiểu 36px trên thanh công cụ inline.
-   * @param {string} label Nhãn nút.
-   * @param {string} ariaLabel Mô tả trợ năng.
-   * @param {string} [extraClass=""] Lớp CSS bổ sung.
-   * @returns {HTMLButtonElement} Phần tử button.
-   */
-  function createControlButton(label, ariaLabel, extraClass = "") {
-    const btn = element("button", "topic-inline-roadmap__btn" + (extraClass ? " " + extraClass : ""), label);
-    btn.type = "button";
-    btn.setAttribute("aria-label", ariaLabel);
-    return btn;
-  }
-
-  /**
-   * Tạo và định vị toàn bộ cây lộ trình mở sẵn; gọi một lần khi panel bắt đầu mở.
-   * @returns {void}
-   */
-  function mount() {
-    if (localState.mounted) return;
-    localState.mounted = true;
-    if (!localState.rootNode.children.length) {
-      controls.hidden = true;
-      viewport.classList.add("inline-roadmap__viewport--empty");
-      viewport.replaceChildren(
-        element("p", "inline-roadmap__empty", "Chủ đề này chưa có dữ liệu lộ trình kiến thức nền."),
-      );
-      return;
-    }
-    renderTree(!localState.manualView);
-    observer.observe(viewport);
-  }
-
-  /** Ngừng theo dõi kích thước và thao tác kéo sau khi bỏ panel. @returns {void} */
-  function dispose() {
-    observer.disconnect();
-    listeners.abort();
-  }
-
-  /** Lưu nhánh thu gọn và tọa độ hiện tại của sơ đồ. @returns {void} */
-  function saveView() {
-    const { scale, panX, panY, manualView } = localState;
-    onChange({ collapsed: [...collapsed], scale, panX, panY, manualView });
-  }
-
+/**
+ * Tạo bộ đo, bố trí và vẽ cây của một panel.
+ * @param {object} context DOM và trạng thái riêng của panel.
+ * @returns {object} Các thao tác dựng cây và căn khung.
+ */
+function createInlineRenderer(context) {
+  const { viewport, stage, svg, nodesLayer, linksGroup, markerId, localState } = context;
   /**
    * Dựng DOM các node đang mở, đo kích thước thật, xếp cột ngang, vẽ đường cong và căn vừa khung.
    * @param {boolean} [shouldFit=false] Có căn vừa toàn bộ sơ đồ vào viewport hay không.
@@ -282,6 +294,51 @@ export function createInlineRoadmapDrawer(entry, options) {
   }
 
   /**
+   * Áp dụng transform dịch chuyển & thu phóng lên sân khấu sơ đồ.
+   * @returns {void}
+   */
+  function applyTransform() {
+    stage.style.transform = `translate3d(${localState.panX}px, ${localState.panY}px, 0) scale(${localState.scale})`;
+  }
+
+  return { renderTree, handleViewportResize, fitToViewport, applyTransform };
+}
+
+/**
+ * Gắn công cụ zoom và cử chỉ con trỏ vào panel hiện tại.
+ * @param {object} context DOM, trạng thái và vòng đời listener.
+ * @param {object} renderer Các thao tác căn khung và transform.
+ * @param {() => void} saveView Gửi khung nhìn sau khi thao tác.
+ * @returns {void}
+ */
+function bindInlineInteractions(context, renderer, saveView) {
+  const { btnZoomOut, btnZoomIn, btnFit, viewport, localState, listeners } = context;
+  const { fitToViewport, applyTransform } = renderer;
+  btnZoomOut.addEventListener("click", handleZoomOut, { signal: listeners.signal });
+  btnZoomIn.addEventListener("click", handleZoomIn, { signal: listeners.signal });
+  btnFit.addEventListener("click", handleFit, { signal: listeners.signal });
+  bindViewportPan();
+
+  /** Thu nhỏ. @param {MouseEvent} event Sự kiện nút. @returns {void} */
+  function handleZoomOut(event) {
+    event.stopPropagation();
+    zoomBy(-INLINE_CONFIG.ZOOM_STEP);
+  }
+
+  /** Phóng to. @param {MouseEvent} event Sự kiện nút. @returns {void} */
+  function handleZoomIn(event) {
+    event.stopPropagation();
+    zoomBy(INLINE_CONFIG.ZOOM_STEP);
+  }
+
+  /** Căn vừa và lưu khung. @param {MouseEvent} event Sự kiện nút. @returns {void} */
+  function handleFit(event) {
+    event.stopPropagation();
+    fitToViewport();
+    saveView();
+  }
+
+  /**
    * Phóng to hoặc thu nhỏ sơ đồ giữ nguyên tâm viewport.
    * @param {number} delta Độ lệch tỉ lệ zoom.
    * @returns {void}
@@ -301,14 +358,6 @@ export function createInlineRoadmapDrawer(entry, options) {
     localState.manualView = true;
     applyTransform();
     saveView();
-  }
-
-  /**
-   * Áp dụng transform dịch chuyển & thu phóng lên sân khấu sơ đồ.
-   * @returns {void}
-   */
-  function applyTransform() {
-    stage.style.transform = `translate3d(${localState.panX}px, ${localState.panY}px, 0) scale(${localState.scale})`;
   }
 
   /**
@@ -350,7 +399,11 @@ export function createInlineRoadmapDrawer(entry, options) {
       localState.moved = alreadyMoved;
     }
 
-    viewport.addEventListener("pointerdown", (event) => {
+    viewport.addEventListener("pointerdown", handlePointerDown, { signal: listeners.signal });
+    window.addEventListener("pointermove", handlePointerMove, { signal: listeners.signal });
+
+    /** Bắt đầu kéo hoặc chụm. @param {PointerEvent} event Con trỏ nhấn. @returns {void} */
+    function handlePointerDown(event) {
       if (event.pointerType === "mouse" && event.button !== 0) return;
       if (event.target.closest(".inline-roadmap__toggle")) return;
 
@@ -378,9 +431,10 @@ export function createInlineRoadmapDrawer(entry, options) {
         pinchWorldX = (midX - localState.panX) / localState.scale;
         pinchWorldY = (midY - localState.panY) / localState.scale;
       }
-    });
+    }
 
-    window.addEventListener("pointermove", (event) => {
+    /** Cập nhật pan hoặc zoom. @param {PointerEvent} event Con trỏ di chuyển. @returns {void} */
+    function handlePointerMove(event) {
       if (!activePointers.has(event.pointerId)) return;
       activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
 
@@ -418,7 +472,7 @@ export function createInlineRoadmapDrawer(entry, options) {
         localState.manualView = true;
         applyTransform();
       }
-    }, { signal: listeners.signal });
+    }
 
     /**
      * Kết thúc thao tác kéo/chụm và lưu khung nhìn đã chỉnh.
@@ -460,11 +514,6 @@ export function createInlineRoadmapDrawer(entry, options) {
     window.addEventListener("pointercancel", endDrag, { signal: listeners.signal });
   }
 
-  return {
-    element: drawer,
-    mount,
-    dispose,
-  };
 }
 
 /**
