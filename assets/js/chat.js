@@ -5,15 +5,18 @@ const endpoint = new URL("../../api/chat", import.meta.url);
 const narrow = matchMedia("(max-width: 1023px)");
 const mobile = matchMedia("(max-width: 767px)");
 
-/** Read this tab's conversation. @returns {{messages: object[], draft: string}} Session data. */
+/** Read the conversation and preferred layout for this tab. @returns {object} Session data. */
 function readSession() {
   try {
     const saved = JSON.parse(sessionStorage.getItem(storageKey));
-    if (Array.isArray(saved?.messages) && typeof saved.draft === "string") return saved;
+    if (Array.isArray(saved?.messages) && typeof saved.draft === "string") {
+      const mode = ["open", "expanded"].includes(saved.mode) ? saved.mode : "collapsed";
+      return { messages: saved.messages, draft: saved.draft, mode };
+    }
   } catch {
     // Storage can be blocked or contain an older, invalid record.
   }
-  return { messages: [], draft: "" };
+  return { messages: [], draft: "", mode: "collapsed" };
 }
 
 /** Persist the conversation for navigation and reload. @param {object} session Session data. @returns {void} */
@@ -52,15 +55,20 @@ function control(name, text) {
   return button;
 }
 
-/** Probe the local relay only when the user opens chat. @returns {Promise<boolean>} Availability. */
-async function chatAvailable() {
-  if (!["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) return false;
-  try {
-    const response = await fetch(endpoint, { cache: "no-store", signal: AbortSignal.timeout(4000) });
-    return response.ok && (await response.json()).available === true;
-  } catch {
-    return false;
-  }
+/** Label a symbol button for pointer and keyboard users. @param {HTMLButtonElement} button Icon control. @param {string} label Action name. @returns {void} */
+function nameControl(button, label) {
+  button.setAttribute("aria-label", label);
+  button.dataset.tooltip = label;
+}
+
+/** Build a control with a visual symbol and an accessible action name. @param {string} name Class suffix. @param {string} symbol Visible character. @param {string} label Action name. @returns {HTMLButtonElement} Control. */
+function iconControl(name, symbol, label) {
+  const button = control(name, "");
+  const icon = element("span", "chat__icon", symbol);
+  icon.setAttribute("aria-hidden", "true");
+  button.append(icon);
+  nameControl(button, label);
+  return button;
 }
 
 /** Send a bounded request. @param {object} payload Request. @param {AbortSignal} signal Navigation cancellation. @returns {Promise<object>} Answer and references. */
@@ -72,6 +80,7 @@ async function askChat(payload, signal) {
     signal: AbortSignal.any([signal, AbortSignal.timeout(34000)]),
   });
   if (response.status === 429) throw new Error("Đã hết lượt hỏi tạm thời. Hãy thử lại sau.");
+  if (response.status === 503) throw new Error("Trợ lý chưa sẵn sàng. Hãy thử lại sau.");
   if (response.status === 504) throw new Error("Trợ lý mất quá nhiều thời gian. Hãy thử gửi lại.");
   if (!response.ok) throw new Error("Trợ lý chưa trả lời được. Bạn có thể thử gửi lại.");
   const result = await response.json();
@@ -86,6 +95,9 @@ function mountChat() {
   root.id = "ie104-chat";
   root.dataset.state = "collapsed";
   const launcher = control("launcher", "Hỏi trợ lý");
+  const launcherIcon = element("span", "chat__launcher-icon");
+  launcherIcon.setAttribute("aria-hidden", "true");
+  launcher.prepend(launcherIcon);
   launcher.setAttribute("aria-haspopup", "dialog");
   const panel = element("dialog", "chat__panel");
   panel.id = "chat-panel";
@@ -98,13 +110,17 @@ function mountChat() {
   panel.setAttribute("aria-labelledby", title.id);
   const context = element("p", "chat__context");
   const controls = element("div", "chat__controls");
-  const expand = control("expand", "Mở rộng");
-  const collapse = control("collapse", "Thu gọn");
-  const options = element("details", "chat__options");
-  const reset = control("reset", "Bắt đầu lại");
-  options.append(element("summary", "", "Tùy chọn"), reset);
-  controls.append(expand, collapse, options);
-  header.append(title, context, controls);
+  const expand = iconControl("expand", "⤢", "Mở rộng");
+  const collapse = iconControl("collapse", "−", "Thu gọn");
+  const reset = iconControl("reset", "✎", "Hội thoại mới");
+  controls.append(reset, expand, collapse);
+  header.append(title, controls, context);
+
+  const confirm = element("section", "chat__confirm");
+  confirm.hidden = true;
+  const keep = control("keep", "Hủy");
+  const clear = control("clear", "Xóa và bắt đầu lại");
+  confirm.append(element("p", "", "Xóa hội thoại và bản nháp trong tab này?"), keep, clear);
 
   const messages = element("div", "chat__messages");
   messages.tabIndex = 0;
@@ -113,6 +129,8 @@ function mountChat() {
   const suggestions = element("div", "chat__suggestions");
   const status = element("p", "chat__status");
   status.setAttribute("role", "status");
+  const retry = control("retry", "Thử lại");
+  retry.hidden = true;
   const form = element("form", "chat__composer");
   const input = element("textarea", "chat__input");
   input.setAttribute("aria-label", "Câu hỏi");
@@ -123,7 +141,7 @@ function mountChat() {
   const send = control("send", "Gửi");
   send.type = "submit";
   form.append(input, send);
-  panel.append(header, messages, suggestions, status, form);
+  panel.append(header, confirm, suggestions, messages, status, retry, form);
   root.append(launcher, panel);
   document.body.append(root);
 
@@ -190,8 +208,9 @@ function mountChat() {
     saveSession(session);
   }
 
-  /** Apply mode using a modal only where page interaction is blocked. @param {string} state New mode. @returns {void} */
-  function setMode(state) {
+  /** Apply the saved layout and manage focus according to dialog modality. @param {boolean} [focusChat=false] Focus requested by user. @returns {void} */
+  function setMode(focusChat = false) {
+    const state = mobile.matches ? "open" : session.mode;
     const mustBeModal = narrow.matches || state === "expanded";
     const focused = document.activeElement;
     const opening = !panel.open;
@@ -205,20 +224,22 @@ function mountChat() {
       else panel.show();
     }
     expand.hidden = mobile.matches;
-    expand.textContent = state === "expanded" ? "Thu về bảng nhỏ" : "Mở rộng";
+    expand.firstElementChild.textContent = state === "expanded" ? "⤡" : "⤢";
+    nameControl(expand, state === "expanded" ? "Thu về bảng nhỏ" : "Mở rộng");
     syncViewport();
-    if (opening || !panel.contains(focused) || (focused === expand && expand.hidden)) title.focus();
-    else focused.focus();
+    if (focused === expand && expand.hidden) title.focus({ preventScroll: true });
+    else if (panel.contains(focused) && focused !== panel) focused.focus({ preventScroll: true });
+    else if (focusChat || mustBeModal) title.focus({ preventScroll: true });
+    else if (opening && focused instanceof HTMLElement) focused.focus({ preventScroll: true });
   }
 
-  /** Open the widget and check local service availability. @returns {Promise<void>} */
-  async function openChat() {
+  /** Open the widget by user request. @returns {void} */
+  function openChat() {
     renderContext();
-    setMode("open");
+    session.mode = "open";
+    saveSession(session);
+    setMode(true);
     renderMessages(true);
-    if (!(await chatAvailable()) && !pending && panel.open) {
-      status.textContent = "Mở bản demo local đã cấu hình Gemini để gửi câu hỏi.";
-    }
   }
 
   /** Close the widget and restore focus. @param {boolean} [restoreFocus=true] Return to launcher. @returns {void} */
@@ -227,6 +248,9 @@ function mountChat() {
     root.dataset.state = "collapsed";
     delete document.documentElement.dataset.chatState;
     launcher.setAttribute("aria-expanded", "false");
+    confirm.hidden = true;
+    session.mode = "collapsed";
+    saveSession(session);
     if (restoreFocus && !launcher.hidden) launcher.focus({ preventScroll: true });
   }
 
@@ -235,14 +259,17 @@ function mountChat() {
     event.preventDefault();
     const question = input.value.trim();
     if (!question || pending) return;
+    saveDraft();
+    confirm.hidden = true;
     pending = true;
     const active = new AbortController();
     request = active;
     send.disabled = true;
-    status.textContent = "Đang tra cứu…";
+    reset.disabled = true;
+    retry.hidden = true;
+    status.textContent = "Đang trả lời…";
     try {
-      if (!(await chatAvailable())) throw new Error("Mở bản demo local đã cấu hình Gemini để gửi câu hỏi.");
-      if (active.signal.aborted) return;
+      renderContext();
       const history = session.messages.slice(-12);
       const references = history.filter(message => message.role === "assistant").at(-1)?.references || [];
       const result = await askChat({ question, context: pageContext(), history, references }, active.signal);
@@ -263,10 +290,12 @@ function mountChat() {
       status.textContent = error.name === "TimeoutError"
         ? "Trợ lý mất quá nhiều thời gian. Hãy thử gửi lại."
         : error instanceof TypeError ? "Không kết nối được với trợ lý. Hãy thử lại." : error.message;
+      retry.hidden = false;
     } finally {
       request = null;
       pending = false;
       send.disabled = false;
+      reset.disabled = false;
     }
   }
 
@@ -277,12 +306,30 @@ function mountChat() {
     form.requestSubmit();
   }
 
+  /** Offer confirmation only when there is something to clear. @returns {void} */
+  function confirmReset() {
+    if (!session.messages.length && !input.value.trim()) {
+      input.focus();
+      return;
+    }
+    confirm.hidden = !confirm.hidden;
+    if (!confirm.hidden) keep.focus();
+    else reset.focus();
+  }
+
+  /** Dismiss confirmation while retaining the conversation. @returns {void} */
+  function cancelReset() {
+    confirm.hidden = true;
+    reset.focus();
+  }
+
   /** Start over once the user confirms. @returns {void} */
   function resetChat() {
-    if (pending || !window.confirm("Xóa hội thoại trong tab này và bắt đầu lại?")) return;
+    if (pending) return;
     session.messages = [];
     input.value = "";
-    options.open = false;
+    confirm.hidden = true;
+    retry.hidden = true;
     status.textContent = "";
     saveDraft();
     renderMessages(false);
@@ -291,7 +338,7 @@ function mountChat() {
 
   /** Apply modal semantics to the new viewport. @returns {void} */
   function handleResize() {
-    if (panel.open) setMode(mobile.matches ? "open" : root.dataset.state);
+    if (panel.open) setMode();
   }
 
   /** Keep the composer above the mobile keyboard. @returns {void} */
@@ -310,6 +357,7 @@ function mountChat() {
   function suspendChat() {
     request?.abort();
     status.textContent = "";
+    retry.hidden = true;
   }
 
   /** Handle existing page history and fullscreen state. @returns {void} */
@@ -324,8 +372,9 @@ function mountChat() {
     if (!anchor || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     const target = new URL(anchor.href);
     const node = target.searchParams.get("chatNode");
+    if (!node) return;
     closeChat(false);
-    if (!node || document.body.id !== "page-topic-detail") return;
+    if (document.body.id !== "page-topic-detail") return;
     const here = readTopicQuery();
     const next = readTopicQuery(target.search);
     if (here.group !== next.group || here.topic !== next.topic || here.email !== next.email) return;
@@ -353,13 +402,16 @@ function mountChat() {
 
   /** Toggle panel width while keeping the conversation mounted. @returns {void} */
   function toggleExpand() {
-    setMode(root.dataset.state === "expanded" ? "open" : "expanded");
+    session.mode = session.mode === "expanded" ? "open" : "expanded";
+    saveSession(session);
+    setMode();
   }
 
   /** Route native Escape through controlled dismissal. @param {Event} event Cancel. @returns {void} */
   function handleCancel(event) {
     event.preventDefault();
-    closeChat();
+    if (confirm.hidden) closeChat();
+    else cancelReset();
   }
 
   /** Dismiss non-modal chat by keyboard from within the widget. @param {KeyboardEvent} event Keydown. @returns {void} */
@@ -372,7 +424,10 @@ function mountChat() {
     if (!event.persisted) return;
     Object.assign(session, readSession());
     input.value = session.draft;
+    confirm.hidden = true;
     renderContext();
+    if (session.mode === "collapsed") closeChat(false);
+    else setMode();
     renderMessages(true);
   }
 
@@ -383,7 +438,15 @@ function mountChat() {
     closeChat();
   }
   collapse.addEventListener("click", handleCollapse);
-  reset.addEventListener("click", resetChat);
+  reset.addEventListener("click", confirmReset);
+  keep.addEventListener("click", cancelReset);
+  clear.addEventListener("click", resetChat);
+  /** Submit the retained draft again after a failed request. @returns {void} */
+  function retryDraft() {
+    input.focus();
+    form.requestSubmit();
+  }
+  retry.addEventListener("click", retryDraft);
   input.addEventListener("input", saveDraft);
   input.addEventListener("keydown", handleInputKey);
   panel.addEventListener("cancel", handleCancel);
@@ -399,6 +462,13 @@ function mountChat() {
   window.addEventListener("pagehide", suspendChat);
   window.visualViewport?.addEventListener("resize", syncViewport);
   window.visualViewport?.addEventListener("scroll", syncViewport);
+  renderContext();
+  if (session.mode !== "collapsed") setMode();
+  renderMessages(true);
+
+  // Profile and course pages may update their heading after loading JSON.
+  const heading = document.querySelector("h1");
+  if (heading) new MutationObserver(renderContext).observe(heading, { childList: true, subtree: true, characterData: true });
 }
 
 document.addEventListener("DOMContentLoaded", mountChat);

@@ -39,13 +39,17 @@ node demo/server.mjs
 
 Mở [UIT Discovery local](http://127.0.0.1:4173/) và chọn **Hỏi trợ lý**. Có thể đặt `GEMINI_MODEL` nếu dự án dùng model khác và `DEMO_PORT` nếu cổng 4173 đang bận. Sau khi dừng server bằng Ctrl+C, dùng `Remove-Item Env:GEMINI_API_KEY` để gỡ khóa khỏi phiên PowerShell.
 
-- Thử hỏi “Em đã học CS114. Có đề tài nào phù hợp?” trên Khám phá. Mở một đề tài, hỏi tiếp “Em nên học nhánh nào trước?” rồi dùng **Xem trên sơ đồ**. Lịch sử được lưu trong tab và có thể xóa bằng **Tùy chọn → Bắt đầu lại**.
+- Thử hỏi “Em đã học CS114. Có đề tài nào phù hợp?” trên Khám phá. Mở một đề tài, hỏi tiếp “Em nên học nhánh nào trước?” rồi dùng **Xem trên sơ đồ**. Hội thoại, bản nháp và trạng thái mở được lưu trong tab. Nút hình bút **Hội thoại mới** dùng để xóa cuộc trò chuyện sau khi xác nhận.
 - API demo chạy ở loopback. Trình duyệt gửi câu hỏi và ngữ cảnh tới server local. Server gửi các bản ghi liên quan và tối đa sáu lượt hội thoại gần nhất tới Gemini. Khóa được lấy từ môi trường của server.
 - Khi chạy bằng máy chủ tĩnh, nút chat hướng dẫn mở bản demo local. Giao diện tra cứu của đồ án vẫn chạy bằng JSON cục bộ.
 
 Kiểm tra nhanh API khi server đang chạy bằng `Invoke-RestMethod http://127.0.0.1:4173/api/chat`. Trường `available` cho biết đã cấu hình khóa trong tiến trình. Để xác minh model và quota, gửi một câu hỏi thật trong giao diện.
 
 **Trạng thái bàn giao local.** Nhánh `feature/chatbot-local` bắt đầu từ `f8a41f0`. Đã kiểm tra khởi tạo chat ở bảy trang, bố cục Edge tại mười chiều rộng từ 320 đến 1440px, khôi phục hội thoại khi chuyển trang và mở đúng node trên mobile với API mô phỏng. Axe không báo lỗi trong khung chat ở 375 và 1440px với hai theme. HTML kiểm tra bằng html-validate với quy tắc dấu tự đóng theo định dạng hiện có của repo. Các bước còn lại là thử hai lượt Gemini bằng khóa mới, kiểm tra bàn phím ảo trên điện thoại thật và rà lại zoom 200% cùng Lighthouse.
+
+**Nâng cấp giao diện chat.** Mốc trước khi nâng cấp là `3fb6d24`. Header dùng biểu tượng có nhãn, các câu hỏi gợi ý nằm dưới header và nút Gửi gọi trực tiếp API. Chat phục hồi kích cỡ, hội thoại và bản nháp khi chuyển trang, tải lại hoặc dùng Back. Khi bấm **Xem trên sơ đồ**, chat thu gọn để đưa mục kiến thức vào tầm nhìn.
+
+Đã kiểm tra trên Edge ở 320, 375, 820, 1280 và 1440px trong hai theme. Axe không báo lỗi trong khung chat ở các kích cỡ này. Đã thử lỗi thiếu khóa với server local và lỗi `429`, `504` cùng thao tác Thử lại bằng API mô phỏng. Ảnh trước và sau nằm trong thư mục `job-history/chatbot-preview` của workspace. Việc kiểm tra hai lượt Gemini thật cần khóa mới và quota khả dụng.
 
 Có đủ 37 chủ đề thuộc 3 nhóm và 16 hồ sơ giảng viên. Giao diện tra cứu học thuật, sáng/tối. Tìm/lọc/sắp xếp hoạt động trên toàn bộ JSON rồi phân trang 12 chủ đề; đổi bộ lọc về trang 1. Khi mở một chủ đề, Roadmap hiển thị Sơ đồ và tự căn vừa phần cây đang hiển thị vào khung nhìn ở mọi kích thước màn hình. Khi chuyển sang Danh sách lần đầu sau khi tải chủ đề, tất cả nhánh đều thu gọn. Nút sáng/tối nằm trên header của mọi trang; lựa chọn được lưu bằng localStorage và đồng bộ giữa các tab. Khi chưa chọn, JavaScript mặc định giao diện sáng; CSS dự phòng khi tắt JavaScript theo hệ điều hành/trình duyệt. Email hiển thị dạng văn bản để đọc và sao chép; tên giảng viên và nút hồ sơ vẫn dẫn tới hồ sơ.
 
