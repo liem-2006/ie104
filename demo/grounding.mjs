@@ -148,17 +148,17 @@ function extractLecturerFacts(lecturer, assignedTopics) {
   };
 }
 
-/** Lập chỉ mục từ research-data.json, lecturers.json, courses.json và dựng catalog tổng quan toàn site. @returns {{records: object[], siteCatalog: object}} Chỉ mục chi tiết và catalog gọn. */
-function buildIndex() {
+/**
+ * Lập chỉ mục đề tài và kiến thức theo thứ tự nguồn, tạo bảng tra cứu cho các bước sau.
+ * @param {object} researchData JSON nghiên cứu.
+ * @returns {{records: object[], topicsByEmail: Map<string, object[]>, topicsByCourse: Map<string, object[]>, groupStats: object[], catalogTopics: object[]}} Bản ghi đề tài, catalog và các bảng liên kết.
+ */
+function indexResearchTopics(researchData) {
   const records = [];
   const topicsByEmail = new Map();
   const topicsByCourse = new Map();
-  const researchData = readData("research-data.json");
-  const lecturersData = readData("lecturers.json");
-  const coursesData = readData("courses.json");
   const groupStats = [];
   const catalogTopics = [];
-
   for (const { group, topics } of researchData.groups) {
     groupStats.push({ id: group.id, name: group.name, topicCount: topics.length });
     for (const topic of topics) {
@@ -208,6 +208,17 @@ function buildIndex() {
     }
   }
 
+  return { records, topicsByEmail, topicsByCourse, groupStats, catalogTopics };
+}
+
+/**
+ * Bổ sung bản ghi hồ sơ và tạo catalog giảng viên theo thành tích nghiên cứu.
+ * @param {object} lecturersData JSON giảng viên.
+ * @param {Map<string, object[]>} topicsByEmail Các đề tài đã lập chỉ mục theo email.
+ * @param {object[]} records Danh sách được bổ sung bản ghi tại chỗ.
+ * @returns {object[]} Catalog giảng viên đã sắp xếp.
+ */
+function indexLecturers(lecturersData, topicsByEmail, records) {
   const catalogLecturers = [];
   for (const lecturer of lecturersData.lecturers) {
     const email = normalizeEmail(lecturer.email);
@@ -245,6 +256,17 @@ function buildIndex() {
   // Sắp xếp catalog giảng viên theo chỉ số h-index và trích dẫn giảm dần để Gemini dễ đối chiếu xếp hạng.
   catalogLecturers.sort((a, b) => ((b.hIndex || 0) - (a.hIndex || 0)) || ((b.citations || 0) - (a.citations || 0)));
 
+  return catalogLecturers;
+}
+
+/**
+ * Bổ sung bản ghi môn học với đề tài liên quan và tạo các nhãn catalog.
+ * @param {object[]} coursesData JSON môn học.
+ * @param {Map<string, object[]>} topicsByCourse Các đề tài theo mã môn.
+ * @param {object[]} records Danh sách được bổ sung bản ghi tại chỗ.
+ * @returns {string[]} Nhãn môn học trong catalog.
+ */
+function indexCourses(coursesData, topicsByCourse, records) {
   const catalogCourses = [];
   for (const course of coursesData) {
     catalogCourses.push(`${course.code}: ${course.name} (${course.knowledgeBlock}, ${course.courseType})`);
@@ -273,6 +295,18 @@ function buildIndex() {
       ),
     );
   }
+
+  return catalogCourses;
+}
+
+/** Lập chỉ mục từ research-data.json, lecturers.json, courses.json và dựng catalog tổng quan toàn site. @returns {{records: object[], siteCatalog: object}} Chỉ mục chi tiết và catalog gọn. */
+function buildIndex() {
+  const researchData = readData("research-data.json");
+  const lecturersData = readData("lecturers.json");
+  const coursesData = readData("courses.json");
+  const { records, topicsByEmail, topicsByCourse, groupStats, catalogTopics } = indexResearchTopics(researchData);
+  const catalogLecturers = indexLecturers(lecturersData, topicsByEmail, records);
+  const catalogCourses = indexCourses(coursesData, topicsByCourse, records);
 
   // Bản ghi tổng quan danh mục giúp trả lời các câu hỏi thống kê & giới thiệu website UIT Discovery.
   records.push(
