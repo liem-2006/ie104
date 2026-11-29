@@ -7,7 +7,21 @@ Website giúp sinh viên UIT khám phá `37` chủ đề nghiên cứu (`3` nhó
 Clone repo và mở terminal tại thư mục gốc.
 
 1. **Chạy website tĩnh.** Mở thư mục gốc bằng Live Server rồi truy cập `index.html`, hoặc chạy `python -m http.server 8000` và mở `http://127.0.0.1:8000/`. ES modules và dữ liệu JSON cần được tải qua HTTP.
-2. **Chạy website kèm Gemini.** Dùng Node.js 22 trở lên, đặt `GEMINI_API_KEY` bằng biến môi trường trong terminal rồi chạy `node demo/server.mjs`. Mở `http://127.0.0.1:4173/` hoặc địa chỉ được in trong terminal. Xem cách nhập khóa và thử chatbot trong [JOB-5.md](JOB-5.md).
+2. **Chạy website kèm Gemini.** Dùng Node.js 22 trở lên và tạo khóa cá nhân trong [Google AI Studio](https://aistudio.google.com/apikey). Đặt khóa cho phiên terminal hiện tại rồi khởi động server.
+
+   ```powershell
+   # PowerShell
+   $env:GEMINI_API_KEY = "<khóa_của_bạn>"
+   node demo/server.mjs
+   ```
+
+   ```bash
+   # Bash hoặc Zsh
+   export GEMINI_API_KEY="<khóa_của_bạn>"
+   node demo/server.mjs
+   ```
+
+   Mở `http://127.0.0.1:4173/` hoặc địa chỉ được in trong terminal, sau đó bấm **Hỏi trợ lý**. Nếu `/api/chat` trả `available: false`, kiểm tra biến môi trường trong terminal chạy server rồi khởi động lại.
 
 ## Cấu trúc đang chạy
 
@@ -23,11 +37,9 @@ Clone repo và mở terminal tại thư mục gốc.
 | `images/` | Logo và tài nguyên hình ảnh của website |
 | `data/` | `research-data.json`, `lecturers.json`, `courses.json` |
 | `demo/` | Máy chủ relay cục bộ (`server.mjs`) và lập chỉ mục/catalog (`grounding.mjs`) |
-| `JOB-5.md` | Hướng dẫn chạy chatbot, tổng hợp thay đổi Job 5 và checklist kiểm tra |
 | `idea/` | Hợp đồng dữ liệu, kế hoạch tích hợp và quy chuẩn dự án |
 | `.gitignore` | Mẫu bỏ qua cấu hình môi trường, log, tệp tạm và thư mục phụ thuộc cục bộ |
 
 ## Đọc thêm
 
-- [Hướng dẫn Job 5 — Trợ lý UIT Discovery](JOB-5.md)
 - [Quy chuẩn code IE104](AGENTS.md) · [Hướng dẫn đóng góp](CONTRIBUTING.md) · [Quyết định hiện hành](idea/README.md)

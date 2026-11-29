@@ -102,9 +102,9 @@ HTML-Validate dùng preset recommended; tắt quy tắc phong cách void-style, 
 
 ## Bản ghi theo thành viên
 
-- [TV1 — khám phá và nền chung](../topics/SUA-CHUA-TV1.md)
-- [TV2 — chi tiết và roadmap](../topics/detail/SUA-CHUA-TV2.md)
-- [TV3 — danh bạ, hồ sơ và dữ liệu](../lecturers/SUA-CHUA-TV3.md)
+- [TV1 — khám phá và nền chung](https://github.com/liem-2006/ie104/blob/648de36/topics/SUA-CHUA-TV1.md)
+- [TV2 — chi tiết và roadmap](https://github.com/liem-2006/ie104/blob/648de36/topics/detail/SUA-CHUA-TV2.md)
+- [TV3 — danh bạ, hồ sơ và dữ liệu](https://github.com/liem-2006/ie104/blob/648de36/lecturers/SUA-CHUA-TV3.md)
 
 ## Bổ sung sau tích hợp — nút sáng/tối
 
@@ -295,8 +295,8 @@ Commit bàn giao tài liệu/ảnh theo sau các commit trên; tra bằng git lo
 
 ### Tài liệu đã đồng bộ
 
-- [TV1 — Job hiện hành](../topics/JOB-1.md), [TV2 — Job hiện hành](../topics/detail/JOB-1.md), [TV3 — Job hiện hành](../lecturers/JOB-1.md), [hồ sơ TV3](../lecturers/detail/JOB-1.md), [CSS theo TV](../assets/css/JOB-1.md): mục tiêu, đầu vào, file đích, đầu ra, quy tắc và nghiệm thu ở đầu; bản giao việc cũ giữ trong phần Lịch sử.
-- Ba ghi nhận [TV1](../topics/SUA-CHUA-TV1.md), [TV2](../topics/detail/SUA-CHUA-TV2.md), [TV3](../lecturers/SUA-CHUA-TV3.md) có bảng trước/sau/lý do/file, cách tự thử, kết quả và giới hạn.
+- [TV1 — Job hiện hành](https://github.com/liem-2006/ie104/blob/648de36/topics/JOB-1.md), [TV2 — Job hiện hành](https://github.com/liem-2006/ie104/blob/648de36/topics/detail/JOB-1.md), [TV3 — Job hiện hành](https://github.com/liem-2006/ie104/blob/648de36/lecturers/JOB-1.md), [hồ sơ TV3](https://github.com/liem-2006/ie104/blob/648de36/lecturers/detail/JOB-1.md), [CSS theo TV](https://github.com/liem-2006/ie104/blob/648de36/assets/css/JOB-1.md): mục tiêu, đầu vào, file đích, đầu ra, quy tắc và nghiệm thu ở đầu; bản giao việc cũ giữ trong phần Lịch sử.
+- Ba ghi nhận [TV1](https://github.com/liem-2006/ie104/blob/648de36/topics/SUA-CHUA-TV1.md), [TV2](https://github.com/liem-2006/ie104/blob/648de36/topics/detail/SUA-CHUA-TV2.md), [TV3](https://github.com/liem-2006/ie104/blob/648de36/lecturers/SUA-CHUA-TV3.md) có bảng trước/sau/lý do/file, cách tự thử, kết quả và giới hạn.
 - README, idea/README, job-1-rules, AGENTS và CONTRIBUTING đã chỉ tới yêu cầu hiện hành. Phần lịch sử không còn là lệnh giữ nguyên giao diện cũ.
 
 ### Ảnh minh chứng của bản hiện hành
@@ -539,9 +539,9 @@ Chỉ hai thay đổi JSON so với nền: email của PGS. TS. Lê Kim Hùng tr
 
 ### Lịch sử theo người nhận Job 2
 
-- [TV1 — chi tiết/roadmap](../topics/detail/job2-sua-chua-tv1.md): giữ Pointer Events và zoom; khôi phục mobile danh sách, bỏ tự cuộn và debug.
-- [TV2 — danh bạ/hồ sơ](../lecturers/job2-sua-chua-tv2.md): giữ phân trang; sửa email tương thích URL, avatar, focus, email thẻ và token.
-- [TV3 — khám phá](../topics/job2-sua-chua-tv3.md): giữ nguyên cải tiến PR, kiểm thử cùng bản ghép.
+- [TV1 — chi tiết/roadmap](https://github.com/liem-2006/ie104/blob/648de36/topics/detail/job2-sua-chua-tv1.md): giữ Pointer Events và zoom; khôi phục mobile danh sách, bỏ tự cuộn và debug.
+- [TV2 — danh bạ/hồ sơ](https://github.com/liem-2006/ie104/blob/648de36/lecturers/job2-sua-chua-tv2.md): giữ phân trang; sửa email tương thích URL, avatar, focus, email thẻ và token.
+- [TV3 — khám phá](https://github.com/liem-2006/ie104/blob/648de36/topics/job2-sua-chua-tv3.md): giữ nguyên cải tiến PR, kiểm thử cùng bản ghép.
 
 Các JOB-2.md đã dẫn tới lịch sử mới; không ghi đè Job 1. Trong lúc sửa avatar, lần kiểm tra đầu phát hiện helper bị tách thiếu; đã khắc phục trước b5a7227 và chạy lại toàn bộ 16 hồ sơ/danh bạ đạt. Kết quả kiểm tra hỏng tạm thời không được tính thành nghiệm thu cuối.
 

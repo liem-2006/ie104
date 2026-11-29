@@ -96,6 +96,6 @@ Demo hồ sơ `camnt@uit.edu.vn` có ngày/chỉ số và hồ sơ ít dữ li�
 ## 7. Lịch sử, giới hạn và cách học
 
 - Đợt Lab chỉ sửa 5 file code: data.js, home.js, lecturers.js, lecturer-detail.js, lecturer-detail.css. Commit `88e91e8`; lịch sử/kiểm thử local tới `2566f89`. Sửa nền logo và tài liệu Job 3 là các thay đổi tiếp sau; không nói chúng đã nằm trong commit Lab hoặc main.
-- Lịch sử theo phần: [TV1](../topics/detail/job2-sua-chua-tv1.md), [TV2](../lecturers/job2-sua-chua-tv2.md), [TV3](../topics/job2-sua-chua-tv3.md), [nền chung/nghiệm thu](ke-hoach-tich-hop-sua-loi.md).
+- Lịch sử theo phần: [TV1](https://github.com/liem-2006/ie104/blob/648de36/topics/detail/job2-sua-chua-tv1.md), [TV2](https://github.com/liem-2006/ie104/blob/648de36/lecturers/job2-sua-chua-tv2.md), [TV3](https://github.com/liem-2006/ie104/blob/648de36/topics/job2-sua-chua-tv3.md), [nền chung/nghiệm thu](ke-hoach-tich-hop-sua-loi.md).
 - Các bộ kiểm thử đã chạy chủ yếu là Node VM/DOM giả lập và validator cấu trúc. Không đủ chứng minh responsive, focus thực tế hay điểm Lighthouse. Nêu đúng hạn chế khi được hỏi.
 - Cách ôn: chọn một thao tác, dự đoán state/DOM, chỉ code, thực hiện và so kết quả. Chỉ học thuật toán phức tạp tới mức giải thích được đầu vào/đầu ra và các bước chính; không học thuộc code hoặc tuyên bố mọi API đều được dạy trong Lab.
